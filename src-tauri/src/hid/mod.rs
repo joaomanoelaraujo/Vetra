@@ -1,6 +1,8 @@
 mod error;
 
-use hidapi::HidApi;
+use std::ffi::CString;
+
+use hidapi::{HidApi, HidDevice};
 
 pub use error::HidError;
 
@@ -46,5 +48,27 @@ impl HidTransport {
                 }
             })
             .collect())
+    }
+
+    /// Finds the HID path of the top-level collection matching
+    /// `vendor_id`/`product_id`/`usage_page` — used to pick out a specific
+    /// logical channel (e.g. the Attack Shark Commands or Events interface)
+    /// out of several collections a device exposes under the same VID/PID.
+    pub fn find_collection_path(
+        &mut self,
+        vendor_id: u16,
+        product_id: u16,
+        usage_page: u16,
+    ) -> Result<Option<CString>, HidError> {
+        self.api.refresh_devices()?;
+        Ok(self
+            .api
+            .device_list()
+            .find(|d| d.vendor_id() == vendor_id && d.product_id() == product_id && d.usage_page() == usage_page)
+            .map(|d| d.path().to_owned()))
+    }
+
+    pub fn open_path(&self, path: &CString) -> Result<HidDevice, HidError> {
+        Ok(self.api.open_path(path)?)
     }
 }

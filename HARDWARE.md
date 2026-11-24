@@ -1,15 +1,13 @@
 # HARDWARE.md — Attack Shark X11 e a família 0x1D57
 
 Este documento registra o que se sabe, com que confiança, e de onde veio, sobre o protocolo
-HID do Attack Shark X11. **Nenhuma unidade física do X11 foi conectada durante o
-desenvolvimento inicial deste projeto.** Tudo abaixo vem de engenharia reversa de
-terceiros, publicada sob licenças permissivas, e ainda não foi validado contra hardware
-real por este projeto. Trate o driver (`src-tauri/src/drivers/attack_shark_x11/`) como
-**implementado a partir de documentação, não testado em campo**.
-
-Um receptor 2.4GHz compatível com esta família de dispositivos (VID:PID `1D57:FA60`) foi
-detectado conectado à máquina de desenvolvimento durante a Fase 2/3 — ver "Estado real
-observado" abaixo.
+HID do Attack Shark X11. Tudo abaixo começou como engenharia reversa de terceiros,
+publicada sob licenças permissivas — mas, diferente da fase inicial do projeto, parte
+dele **já foi validada contra uma unidade real** conectada à máquina de desenvolvimento
+(um receptor 2.4GHz `1D57:FA60`, com Device ID `0x55` confirmado — ver "Estado real
+observado" abaixo). Leitura de bateria e escrita de polling rate estão confirmadas
+funcionando em hardware real; tudo que ainda não foi exercido contra o dispositivo
+continua marcado como "implementado a partir de documentação, não testado em campo".
 
 ## Identificação (confirmado)
 
@@ -62,14 +60,18 @@ Tudo em `src-tauri/src/drivers/attack_shark_x11/`:
   (`0x40`/`0x41`), confirmação de comando (`0x50`), troca de perfil (`0x80`). Testado
   com `cargo test` contra os exemplos hexadecimais documentados pela fonte — **isso é
   um teste automatizado contra exemplos publicados, não um teste em hardware real.**
-- **`mod.rs`** — `capabilities()` (quais flags este build confirma), construtores de
-  relatório para polling rate e DPI (`build_polling_rate_report`,
-  `build_dpi_report`), e o cache de estado alimentado por `handle_event`.
+- **`mod.rs`** — `capabilities_confirmed()`/`capabilities_unconfirmed()`, construtores de
+  relatório para polling rate e DPI (`build_polling_rate_report`, `build_dpi_report`), e
+  `AttackSharkX11Driver`: abre as coleções Events (usage page `0x000A`) e Commands
+  (`0x000B`) de verdade via `hidapi`, lê a interface Events continuamente em uma thread
+  de fundo, e escreve na Commands sob demanda — com a escrita condicionada a
+  `DeviceIdentity::Confirmed` (ver abaixo).
 
-**O que ainda não existe:** leitura/escrita ao vivo via HID (abrir o `HidDevice`,
-escrever o feature report, ler o relatório de interrupção em uma thread de fundo),
-botões, macros, iluminação, debounce, lift-off distance e motion sync (o PAW3311 não
-suporta os dois últimos nativamente, segundo a documentação da fonte).
+**O que ainda não existe:** botões, macros, iluminação, debounce, lift-off distance e
+motion sync (o PAW3311 não suporta os dois últimos nativamente, segundo a documentação
+da fonte), e leitura de DPI/perfis via o protocolo de autorização de leitura (`0xA0`) —
+só a escrita de DPI está implementada (não testada em hardware ainda), e só polling rate
+tem o ciclo completo leitura+escrita+confirmação validado.
 
 ## Limitações de bateria (confirmado pela fonte)
 
@@ -87,10 +89,48 @@ suporta os dois últimos nativamente, segundo a documentação da fonte).
 
 ## Estado real observado nesta máquina
 
-Durante o desenvolvimento, `cargo run`/`tauri dev` enumerou um dispositivo HID real com
-`displayName` "2.4G Wireless Device" e VID:PID `1D57:FA60` conectado à máquina — ou
-seja, um receptor 2.4GHz compatível com esta família está fisicamente presente. O mouse
-em si (se houver) não foi identificado nem testado; nenhuma leitura de bateria, DPI ou
-polling rate foi tentada contra ele. Isso é citado aqui como ponto de partida honesto
-para a próxima fase de implementação de I/O ao vivo, não como confirmação de que o
-protocolo funciona.
+Um receptor 2.4GHz (`displayName` "2.4G Wireless Device", VID:PID `1D57:FA60`) está
+fisicamente conectado à máquina de desenvolvimento, com o **driver oficial da Attack
+Shark** instalado e, inicialmente, rodando em segundo plano (processo `AttackShark.exe`).
+
+### Identidade confirmada
+
+Assim que o Vetra abre a coleção Events (usage page `0x000A`, interface Windows
+`HID\VID_1D57&PID_FA60&MI_02&Col03`) e começa a ler, o dispositivo envia
+espontaneamente, a cada poucos segundos, um relatório de bateria com **Device ID
+`0x55`** — exatamente o valor documentado para o X11 (ver seção de identificação acima).
+Isso confirma que a unidade conectada é, de fato, um Attack Shark X11, não apenas um
+sibling da família compartilhando o mesmo PID de receptor.
+
+### Leitura de bateria (confirmado funcionando)
+
+Relatório bruto observado repetidamente: `03 55 40 01 <percentual>` (ex.: `4b` = 75%,
+depois `4a` = 74%, drift realista ao longo de minutos) — decodificado pelo Vetra como
+`Battery { charging: NotCharging, level: Percentage(75) }`, batendo exatamente com a
+estrutura documentada em `docs/messages/battery-status.md` da fonte.
+
+### Escrita de polling rate (confirmado funcionando)
+
+Com o driver oficial fechado (para evitar que os dois softwares escrevessem no
+dispositivo ao mesmo tempo), o Vetra enviou o comando `SET_REPORT` de 9 bytes
+`06 09 01 02 fd 00 00 00 00` (polling rate = 500Hz, byte `0x02`, checksum
+`0xFF-0x02=0xFD`) pela coleção Commands (`usage page 0x000B`), e o dispositivo
+respondeu, pela coleção Events, com `03 55 50 00 06` — um `CommandAck` de sucesso para
+o Report ID `0x06` — dentro de menos de 1 segundo. A interface mostrou "Polling rate
+definido para 500 Hz e confirmado pelo dispositivo" imediatamente após. Este é o
+primeiro comando de escrita deste projeto confirmado end-to-end contra hardware real.
+
+### Anomalia observada, não reproduzida
+
+Em uma rodada de teste anterior a essa validação limpa, a interface mostrou
+"Polling rate: 1000 Hz" como já definido **antes de qualquer clique intencional em um
+botão de polling rate nesta sessão**, enquanto o driver oficial ainda estava rodando.
+Não há caminho de código que explique isso sem uma chamada bem-sucedida a
+`set_polling_rate` (a confirmação de identidade sozinha nunca grava esse campo). Em um
+processo reiniciado do zero, o valor voltou corretamente a "indisponível", e o teste
+limpo subsequente (parágrafo acima) funcionou exatamente como esperado. Hipótese mais
+provável: o driver oficial, antes de ser fechado, reafirmou o próprio polling rate
+salvo do usuário (1000Hz) de forma que coincidiu com uma leitura nossa — mas isso não
+deveria ser capaz de alterar nosso `polling_rate_hz`, que só é escrito após um ACK
+correlacionado à nossa própria chamada. Registrado aqui sem explicação definitiva; não
+reproduzido desde então.

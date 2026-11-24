@@ -1,5 +1,7 @@
 use std::sync::Mutex;
 
+use tauri::AppHandle;
+
 use crate::device::DeviceManager;
 
 pub struct AppState {
@@ -7,9 +9,9 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new() -> Result<Self, String> {
+    pub fn new(app_handle: AppHandle) -> Result<Self, String> {
         Ok(Self {
-            device_manager: Mutex::new(DeviceManager::new()?),
+            device_manager: Mutex::new(DeviceManager::new(app_handle)?),
         })
     }
 }

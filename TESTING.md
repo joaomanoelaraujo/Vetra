@@ -40,12 +40,25 @@ apresentação de estado vindo do backend, então o maior risco ainda está do l
 
 ### Hardware real
 
-A enumeração HID (`hid::HidTransport::enumerate`, exposta via o comando
-`list_hid_devices`) rodou contra o hardware real desta máquina de desenvolvimento,
-incluindo um dispositivo com VID:PID `1D57:FA60` (receptor 2.4GHz compatível com a
-família do X11) — ver HARDWARE.md, seção "Estado real observado". **Nenhuma leitura ou
-escrita de protocolo específico do X11 (bateria, DPI, polling rate) foi testada contra
-hardware real.**
+Confirmado contra um Attack Shark X11 real (Device ID `0x55` observado) conectado a
+esta máquina de desenvolvimento — detalhes completos, bytes brutos e discussão em
+HARDWARE.md ("Estado real observado nesta máquina"):
+
+- **Enumeração HID** — `hid::HidTransport::enumerate` / comando `list_hid_devices`.
+- **Identificação de interfaces** — `examples/hid_probe.rs` confirmou que as
+  coleções Windows mapeiam exatamente para o documentado: Events em `usage_page
+  0x000A`, Commands em `0x000B`.
+- **Leitura de bateria ao vivo** — relatórios `03 55 40 01 <pct>` recebidos
+  repetidamente pela thread de fundo e decodificados corretamente.
+- **Escrita de polling rate com confirmação** — comando `06 09 01 02 fd 00 00 00 00`
+  (500Hz) enviado pela coleção Commands; dispositivo respondeu com ACK de sucesso
+  (`03 55 50 00 06`) pela coleção Events; UI atualizada em menos de 1 segundo.
+
+**Não** testado contra hardware real ainda: escrita de DPI (`build_dpi_report`),
+qualquer leitura via o protocolo de autorização `0xA0`, reconexão após desconexão
+física real (só a detecção de erro de leitura foi exercida indiretamente), e
+comportamento quando um sibling não-X11 da família está conectado (a lógica de
+`DeviceIdentity::Mismatch` existe mas nunca viu um dispositivo real que a acione).
 
 ## O que falta antes de qualquer PR que mexa no driver do X11
 
@@ -53,5 +66,9 @@ hardware real.**
   confirmar que os 52 bytes batem exatamente com o exemplo documentado em
   `docs/protocols/dpi-protocol.md` da fonte (hoje só as peças — checksum, encode_dpi —
   são testadas isoladamente, não a montagem final).
-- Antes de declarar qualquer escrita HID como "funcionando", rodar contra hardware real
-  e atualizar HARDWARE.md e este arquivo com o resultado — incluindo falhas.
+- Testar a escrita de DPI contra hardware real antes de declará-la funcional (seguindo
+  o mesmo padrão usado para polling rate: oficial driver fechado, tracing ativado,
+  resultado documentado aqui e em HARDWARE.md — incluindo falhas).
+- Testar fisicamente desconectar/reconectar o dispositivo para validar
+  `DeviceManager::scan_and_maintain` e `AttackSharkX11Driver::is_alive` de ponta a
+  ponta — hoje só foi revisado por código, não exercido com um desplugue real.
