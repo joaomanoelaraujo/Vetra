@@ -190,6 +190,17 @@ Duas camadas distintas, cada uma com seu próprio status:
   contam enquanto a janela do Vetra está em primeiro plano — mantidos como conferência
   cruzada do Raw Input, não substituídos por ele.
 
+### Fechar a janela e manter o monitoramento ativo (Fase 5/Fase 11)
+
+Validado nesta sessão sem precisar de um clique manual na barra de título: lançado o
+binário de debug, localizado o HWND da janela "Vetra" nativa, e enviado `WM_CLOSE` via
+`PostMessage` do Win32 diretamente — o mesmo sinal que qualquer affordance de fechar
+(nativa ou o botão customizado da TitleBar) acaba gerando no nível do sistema. Resultado:
+o processo continuou rodando (`Get-Process` encontrou o PID normalmente) e
+`IsWindowVisible` passou a `False` — confirma que `on_window_event` está de fato
+interceptando o fechamento e escondendo a janela em vez de deixar o app encerrar, não só
+"parece certo" na leitura do código.
+
 ### Benchmark de CPU/RAM
 
 Medido nesta sessão com o binário de release real (`cargo build --release`, LTO +
