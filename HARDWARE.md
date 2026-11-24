@@ -144,6 +144,39 @@ carregando, 100%). Este é o segundo comando de escrita deste projeto confirmado
 end-to-end contra hardware real, e fecha o item pendente da Fase 7 listado em
 TESTING.md.
 
+### Escrita de DPI sobre o receptor 2.4GHz (confirmado funcionando uma vez; falhou logo depois)
+
+Sessão posterior, com apenas o receptor 2.4GHz presente (o cabo havia sido desconectado
+entre sessões) — a primeira vez que o layout de 56 bytes (`wireless=true`,
+`DPI_REPORT_LEN_WIRELESS`) foi testado contra hardware real, e não via
+`examples/dpi_probe.rs` mas pelo caminho de produção completo (automação por
+aplicativo → `commands::set_dpi_stage` → `AttackSharkX11Driver::set_dpi_stage`):
+
+- **1ª escrita (800 DPI, ao focar `notepad.exe`):** sucesso. Relatório de 56 bytes
+  enviado (`04 38 01 00 00 01 00 00 12 ... 02 03 12 00 00 00 00` — mesmo payload de 52
+  bytes do teste anterior, com 4 bytes de padding zerados ao final); dispositivo
+  respondeu `03 55 50 00 04` (`CommandAck` sucesso, Report ID `0x04`) normalmente.
+- **2ª escrita (1600 DPI, ao focar `mspaint.exe` ~30s depois):** **sem resposta** —
+  `send_and_await_ack` estourou o timeout de 1.5s duas vezes seguidas (a automação
+  tentou de novo no ciclo seguinte, já que a primeira tentativa não teve sucesso e por
+  isso não marcou o perfil como "já aplicado"). Nenhum `CommandAck` apareceu no canal
+  Events para nenhuma das duas tentativas, mas os relatórios de bateria continuaram
+  chegando normalmente — a conexão em si não caiu.
+
+**Não há explicação definitiva.** Hipóteses, nenhuma confirmada: (a) o driver oficial da
+Attack Shark pode ter retomado alguma atividade em segundo plano e disputado o canal
+Commands silenciosamente; (b) o firmware pode exigir mais espaçamento entre escritas de
+DPI consecutivas do que entre uma escrita de DPI e a anterior de outro tipo (a constante
+`INTER_COMMAND_DELAY` de 250ms existe no código mas não é aplicada em lugar nenhum —
+ver Fase 11 em ROADMAP.md); (c) uma particularidade do link 2.4GHz (perda de pacote sem
+retransmissão) não presente na conexão com fio. **O que isso significa na prática:**
+escrita de DPI sobre o receptor sem fio não pode ainda ser chamada de "confirmada" com a
+mesma confiança que a escrita com fio — funcionou uma vez, falhou na tentativa seguinte,
+e o código trata a falha corretamente (erro propagado, nada fica em estado inconsistente
+— ver o log da automação dizendo "falha ao aplicar perfil"), mas a causa raiz da falha
+não foi isolada. Antes de confiar nisso em uso diário sobre 2.4GHz, vale repetir o teste
+várias vezes, com e sem o driver oficial rodando, medindo o intervalo entre escritas.
+
 ### Anomalia observada, não reproduzida
 
 Em uma rodada de teste anterior a essa validação limpa, a interface mostrou

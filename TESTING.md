@@ -160,13 +160,23 @@ têm o mesmo status de antes: código revisado, não visto rodando.
 ### Perfis e automação
 
 `profiles.rs` tem cobertura automatizada completa para CRUD/validação (ver acima).
-**Não testado contra o sistema real:** `automation::foreground_executable()`
-(`GetForegroundWindow`/`GetWindowThreadProcessId`/`QueryFullProcessImageNameW` via
-`windows-sys`) foi revisado por código e compila, mas a troca automática de perfil ao
-alternar de janela nunca foi exercida de ponta a ponta (precisa de dois processos reais
-rodando e alternância manual de foco para observar). Antes de confiar nisso em uso
-diário, alguém precisa criar um perfil vinculado a um executável real, ativar a
-automação e alternar para aquele app para confirmar que o DPI/polling rate muda.
+**Testado de ponta a ponta contra o sistema real nesta sessão:** com dois perfis de
+teste vinculados a `notepad.exe`/`mspaint.exe` e automação ativada, o foreground foi
+alternado de verdade entre as duas janelas (via `SetForegroundWindow` + o truque de
+tecla Alt para contornar a proteção anti-roubo-de-foco do Windows — uma chamada direta
+sem isso é silenciosamente ignorada, o que também vale saber para qualquer automação de
+teste futura). Resultado:
+- Detecção do executável em primeiro plano: funcionou corretamente nas duas direções.
+- Aplicação do perfil ao detectar `notepad.exe`: sucesso, com ACK real do dispositivo
+  (ver HARDWARE.md).
+- Aplicação do perfil ao detectar `mspaint.exe`: a detecção funcionou (log confirma a
+  tentativa), mas a escrita de DPI em si não recebeu ACK — ver HARDWARE.md ("Escrita de
+  DPI sobre o receptor 2.4GHz") para os detalhes e hipóteses. A automação tratou a
+  falha corretamente (log de erro, nada quebrou).
+
+**Ainda não testado:** alternância com um dispositivo conectado por cabo (só o receptor
+2.4GHz estava presente nesta rodada), e repetição suficiente para saber se a falha da
+segunda escrita é consistente ou esporádica.
 
 ### Diagnóstico e estatísticas (laboratório de cliques/scroll, Raw Input, contadores)
 
@@ -189,6 +199,30 @@ Duas camadas distintas, cada uma com seu próprio status:
 - Os contadores de Estatísticas no WebView (cliques, scroll, distância, tempo ativo) só
   contam enquanto a janela do Vetra está em primeiro plano — mantidos como conferência
   cruzada do Raw Input, não substituídos por ele.
+
+### Instalador (Fase 12)
+
+`npm run tauri build` executado de ponta a ponta nesta sessão (baixou WiX3 e NSIS na
+primeira vez — precisa de rede). Gerou os dois instaladores:
+- `Vetra_0.1.0_x64_en-US.msi` (7,98 MiB)
+- `Vetra_0.1.0_x64-setup.exe` (2,10 MiB)
+
+Validado com o NSIS (instalação silenciosa, `/S`):
+- **Instalação:** por usuário (sem precisar de administrador), em
+  `%LOCALAPPDATA%\Vetra`; atalho criado no Menu Iniciar.
+- **Inicialização sem ambiente de desenvolvimento:** o `vetra.exe` instalado (fora de
+  qualquer pasta do projeto, sem `cargo`/`npm` no caminho) rodou e carregou a interface
+  normalmente.
+- **Reconhecimento do mouse:** o binário instalado detectou o receptor 2.4GHz conectado
+  e leu a bateria ao vivo (97%, não carregando) — mesmo comportamento do build de
+  desenvolvimento.
+- **Desinstalação:** silenciosa (`/S`) via `uninstall.exe` gerado; confirmado que a
+  pasta de instalação, o atalho do Menu Iniciar e a entrada de registro em
+  Add/Remove Programs foram todos removidos — nada ficou para trás.
+
+**Não testado:** o instalador MSI (só o NSIS foi exercido), "iniciar minimizado" via
+autostart real após reinício do Windows, e qualquer coisa que dependa de assinatura de
+código (deliberadamente fora de escopo — ver SECURITY.md).
 
 ### Fechar a janela e manter o monitoramento ativo (Fase 5/Fase 11)
 
