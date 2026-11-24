@@ -57,7 +57,7 @@ export function OverviewPage() {
 
           <div className="mt-4 rounded-lg border border-border bg-surface">
             <InfoRow label="Conexão" value={device.connection === "usb" ? "USB" : "Receptor 2.4GHz"} />
-            <InfoRow label="DPI atual" value="Indisponível nesta versão" />
+            <InfoRow label="DPI atual" value={liveState?.activeDpi ? `${liveState.activeDpi}` : "Não alterado nesta sessão"} />
             <InfoRow
               label="Polling rate"
               value={liveState?.pollingRateHz ? `${liveState.pollingRateHz} Hz` : "Indisponível nesta versão"}
@@ -75,7 +75,8 @@ export function OverviewPage() {
 
           <p className="mt-4 text-xs text-tertiary">
             Bateria e carregamento vêm de relatórios reais enviados pelo próprio mouse (canal Events do HID), lidos
-            continuamente em segundo plano. DPI ainda não tem leitura implementada — veja{" "}
+            continuamente em segundo plano. DPI tem escrita, mas não leitura, do dispositivo — o valor mostrado aqui
+            é apenas o que esta sessão escreveu. Veja{" "}
             <Link to="/desempenho" className="text-accent hover:underline">
               Desempenho
             </Link>{" "}
