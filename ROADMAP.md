@@ -98,20 +98,24 @@ consegue obter sozinha. Não é "não iniciado" por falta de esforço — é uma
 real de ferramenta/autorização que falta destravar.
 
 ## Fase 9 — Perfis inteligentes
-**Parcialmente implementado — o CRUD de perfis está concluído e validado (reenvia
-comandos já testados em hardware); a automação por app existe mas não foi testada ao
-vivo.** Perfis são software, não armazenamento on-device.
-Perfis locais (`profiles.rs`, JSON em `app_data_dir()`) agrupam o que o Vetra já sabe
-escrever de verdade no X11 (DPI de um estágio, polling rate); "aplicar" um perfil
-reenvia os mesmos comandos validados em hardware na Fase 7, não grava nada na memória
-do próprio mouse — isso exigiria um protocolo de perfis on-device que não está
-documentado (ver HARDWARE.md). Página Perfis: CRUD completo (criar, editar, excluir,
-aplicar agora). Página Automações: alternância automática por aplicativo em primeiro
-plano — detecção via Win32 (`GetForegroundWindow`/`QueryFullProcessImageNameW`,
-`automation.rs`, novo dependency `windows-sys`), desativada por padrão, só troca
-DPI/polling rate quando um perfil tem um executável vinculado e um dispositivo
-confirmado está conectado. **Faltando:** qualquer coisa que dependa de botões/macros/
-iluminação (Fase 8) nos perfis, e perfis armazenados no próprio dispositivo.
+**Parcialmente implementado — CRUD de perfis concluído e validado; automação por app
+testada de ponta a ponta contra hardware real, com um resultado misto.** Perfis são
+software, não armazenamento on-device: `profiles.rs` (JSON em `app_data_dir()`) agrupa
+o que o Vetra já sabe escrever de verdade no X11 (DPI de um estágio, polling rate);
+"aplicar" um perfil reenvia os mesmos comandos validados em hardware na Fase 7, não
+grava nada na memória do próprio mouse — isso exigiria um protocolo de perfis on-device
+que não está documentado (ver HARDWARE.md). Página Perfis: CRUD completo (criar, editar,
+excluir, aplicar agora). Página Automações: alternância automática por aplicativo em
+primeiro plano — detecção via Win32 (`GetForegroundWindow`/`QueryFullProcessImageNameW`,
+`automation.rs`), desativada por padrão, só troca DPI/polling rate quando um perfil tem
+um executável vinculado e um dispositivo confirmado está conectado. **Testado de ponta a
+ponta nesta sessão** (dois perfis reais vinculados a `notepad.exe`/`mspaint.exe`,
+alternância de foco real via Win32): a detecção e a primeira troca de DPI funcionaram
+com ACK real do dispositivo; uma segunda troca, momentos depois, não recebeu ACK (erro
+tratado corretamente, não um crash) — ver HARDWARE.md para os detalhes, sem causa raiz
+confirmada. **Faltando:** qualquer coisa que dependa de botões/macros/iluminação
+(Fase 8) nos perfis, perfis armazenados no próprio dispositivo, e entender a falha
+intermitente de escrita observada no teste.
 
 ## Fase 10 — Diagnóstico e estatísticas
 **Parcialmente implementado — a parte WebView está concluída e validada (é só API de
@@ -144,11 +148,12 @@ cresceu de 11 para 48. **Faltando:** verificação de assinatura de atualizaçõ
 sob uso ativo (ver TESTING.md para os números de idle já coletados).
 
 ## Fase 12 — Instalador, documentação e distribuição
-**Parcial.** `tauri.conf.json` já tem `bundle.active: true` com `targets: "all"` e
-ícones configurados — `npm run tauri build` produz instaladores (MSI/NSIS no Windows)
-sem configuração adicional; não foi executado nesta sessão (build de release com LTO é
-demorado) para não consumir a sessão inteira nisso, mas a configuração foi inspecionada
-e está correta. Documentação-base (este conjunto de arquivos) mantida atualizada a cada
-fase. **Faltando:** assinatura de código do instalador, mecanismo de auto-atualização,
-e de fato rodar `npm run tauri build` uma vez para confirmar o instalador gerado abre e
-instala corretamente.
+**Parcialmente implementado, com o instalador NSIS concluído e validado de ponta a
+ponta.** `npm run tauri build` executado nesta sessão, gerou MSI (7,98 MiB) e NSIS
+(2,10 MiB). O NSIS foi instalado silenciosamente (`/S`, por usuário, sem precisar de
+administrador), o binário instalado rodou fora do ambiente de desenvolvimento e
+reconheceu o mouse real normalmente, e foi desinstalado sem deixar arquivos, atalho ou
+entrada de registro para trás — ver TESTING.md. Documentação-base mantida atualizada a
+cada fase, incluindo este arquivo. **Faltando:** validar o instalador MSI (só o NSIS foi
+testado), assinatura de código do instalador (deliberadamente não feita — ver
+SECURITY.md, não inventar certificado), mecanismo de auto-atualização.

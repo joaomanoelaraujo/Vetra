@@ -3,6 +3,22 @@
 Formato livre por enquanto (sem versões publicadas ainda). Entradas em ordem
 cronológica inversa.
 
+## 2026-11-24 — Instalador validado, automação testada contra hardware real
+
+- **Instalador (Fase 12):** `npm run tauri build` gerou MSI e NSIS; o NSIS foi
+  instalado (silencioso, por usuário, sem admin), rodou fora do ambiente de
+  desenvolvimento reconhecendo o mouse real, e desinstalou sem deixar rastro —
+  validado de ponta a ponta, não só configuração inspecionada.
+- **Automação por app testada contra hardware real (Fase 9):** dois perfis reais
+  vinculados a `notepad.exe`/`mspaint.exe`, alternância de foco real via Win32 (com o
+  truque do Alt para contornar a proteção anti-roubo-de-foco do Windows). A primeira
+  troca de DPI teve ACK real do dispositivo; uma segunda, momentos depois, não recebeu
+  resposta — achado real, documentado em HARDWARE.md sem causa raiz confirmada (não é
+  um bug óbvio: o tratamento de erro já fez o esperado).
+- **Fechar para a bandeja validado sem clique manual:** `WM_CLOSE` enviado direto ao
+  HWND nativo via Win32 confirmou que o processo sobrevive e a janela esconde.
+- Benchmark de CPU/RAM idle: ~29MB, <1% CPU.
+
 ## 2026-11-24 — Auditoria visual (Fase 7)
 
 Revisão de código de todas as páginas (sem captura de tela — nenhuma ferramenta de
