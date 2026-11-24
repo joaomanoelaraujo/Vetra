@@ -44,14 +44,65 @@ futura atualização automática entregando um binário adulterado.
   do dispositivo (`NUM_DPI_STAGES`); o próprio valor de DPI é rejeitado pelo encoder do
   protocolo se não for um múltiplo de 50 dentro da faixa suportada — nenhum desses
   comandos encaminha um número não validado direto para um relatório HID.
+- **Raw Input nunca registra o teclado.** `raw_input.rs` só chama
+  `RegisterRawInputDevices` para a página de uso genérica de mouse (`0x01`/`0x02`) — não
+  existe, neste módulo, nenhum caminho de código capaz de ver um evento de teclado,
+  muito menos logar teclas. Opt-in, desligado por padrão.
+- **Persistência atômica, com recuperação de arquivo corrompido testada.**
+  `persist.rs` (usado por `settings.rs`, `battery_history.rs`, `profiles.rs`) escreve em
+  um arquivo temporário e troca com `rename` (atômico no NTFS) em vez de sobrescrever o
+  arquivo final direto — uma queda de energia no meio da escrita não pode mais corromper
+  a configuração salva. Um JSON corrompido ou ausente sempre cai para o valor padrão
+  (`load_or_default`), nunca propaga o erro de parse — comportamento coberto por teste
+  (`persist::tests`).
+- **Correlação de ACK revisada e testada.** `send_and_await_ack` sempre relê o último ACK
+  do estado compartilhado e só aceita o que casa com o Report ID esperado — um ACK
+  perdido/atrasado de outro comando (inclusive do driver oficial, se estiver rodando ao
+  mesmo tempo) nunca é confundido com o nosso. Como todo escritor precisa segurar o
+  mutex do `DeviceManager` durante toda a escrita+espera, não existem duas escritas
+  concorrentes para correlacionar — só ACKs alheios, que o teste
+  `a_stray_ack_for_a_different_report_id_overwrites_last_ack_with_itself` cobre.
+- **Fuzzing offline dos parsers.** `events::parse_event` e os codificadores de
+  `protocol.rs` (`encode_dpi`, `dpi_checksum`, `polling_rate_to_byte/from_byte`) agora
+  têm um teste que os bombardeia com 20.000 entradas aleatórias (PRNG determinístico,
+  sem dependência de fuzzing externa) verificando apenas "nunca entra em pânico" — sem
+  qualquer interação com hardware físico. Isso já pegou um bug real de teste (não do
+  parser) durante o desenvolvimento desta sessão.
+- **Desconexão durante escrita já é tratada.** `send_feature_report` retorna `Err`
+  (propagado como `HidError`) se o dispositivo cair no meio de uma escrita — não há
+  `unwrap`/pânico nesse caminho; a UI recebe a mensagem de erro normalmente.
+- **Serialização de comandos HID já existe.** Toda escrita (`set_dpi_stage`,
+  `set_polling_rate`, aplicação de perfil) segura o mutex de `DeviceManager` do início ao
+  fim da espera por ACK — duas escritas nunca correm ao mesmo tempo, mesmo com a UI e a
+  automação por aplicativo tentando escrever "simultaneamente".
 
-## Ainda não implementado (Fase 11)
+## Revisão desta sessão (Fase 11)
 
-- Timeouts e política de reconexão explícitos na camada de transporte.
+- **Permissões Tauri auditadas.** `core:default` (em `capabilities/default.json`) foi
+  verificado contra o código-fonte da crate `tauri` 2.12.7: cobre só metadados de
+  app/evento/imagem/menu/path/recursos/bandeja/webview/janela — nenhum plugin de
+  filesystem, shell, HTTP, SQL ou clipboard está sequer nas dependências (`Cargo.toml`
+  só tem `opener`, `notification`, `autostart`), então a superfície real independe desse
+  conjunto ser "default" ou enumerado item a item. As permissões de janela continuam
+  listadas explicitamente, como antes.
+- **Dependências revisadas** (`cargo tree -d`): as duplicatas de versão existentes
+  (`bitflags`, `time`, etc.) são todas internas ao próprio Tauri e seus plugins — nada
+  que este projeto escolheu ou poderia resolver sem recortar o Tauri em si. As
+  dependências adicionadas por este projeto (`windows-sys`, `thiserror`, `image`,
+  `hidapi`, `serde`/`serde_json`, `log`) são crates amplamente usadas, sem sinais de
+  abandono. `cargo-audit` não está instalado neste ambiente (precisaria de acesso à
+  rede para instalar) — não executado.
+
+## Ainda não implementado
+
 - Verificação de assinatura de atualizações (o próprio mecanismo de atualização ainda
-  não existe — Fase 12).
-- Revisão de segurança dedicada do código de parsing de protocolo contra entradas
-  adversariais (hoje os testes cobrem os exemplos documentados pela fonte, não fuzzing).
+  não existe — Fase 12; ver nota explícita sobre não inventar certificados).
+- Prevenção de conflito de escrita com o driver oficial da Attack Shark: inerentemente
+  não solucionável por software (dois processos escrevendo no mesmo HID sempre podem
+  colidir) — mitigado apenas pela janela de escrita curta e pela espera de ACK, nunca
+  "resolvido".
+- Benchmark real de CPU/RAM: ver TESTING.md para os números desta sessão e o que ainda
+  falta medir (Raw Input ativo sob uso real, não só idle).
 
 ## Relatando um problema
 
