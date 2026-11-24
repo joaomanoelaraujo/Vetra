@@ -67,21 +67,14 @@ pub struct BatteryHistoryStore {
 impl BatteryHistoryStore {
     pub fn load(app: &AppHandle) -> Self {
         let path = app.path().app_data_dir().ok().map(|dir| dir.join(FILE_NAME));
-        let data = path
-            .as_ref()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .and_then(|raw| serde_json::from_str(&raw).ok())
-            .unwrap_or_default();
+        let data = path.as_ref().map(|p| crate::persist::load_or_default(p)).unwrap_or_default();
         Self { path, data }
     }
 
     fn save(&self) {
         let Some(path) = &self.path else { return };
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
         if let Ok(raw) = serde_json::to_string(&self.data) {
-            let _ = std::fs::write(path, raw);
+            let _ = crate::persist::atomic_write(path, &raw);
         }
     }
 

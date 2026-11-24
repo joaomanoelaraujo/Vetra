@@ -173,4 +173,39 @@ mod tests {
         ];
         assert_eq!(dpi_checksum(&payload), (0x0f, 0x68));
     }
+
+    /// Offline fuzz pass (Fase 11): random `u32`/`u8` inputs across the full
+    /// range, including values well outside anything a real report would
+    /// carry — the property under test is "never panics", not a specific
+    /// output. Deterministic PRNG, same rationale as `events::tests`.
+    #[test]
+    fn encoders_never_panic_on_arbitrary_input() {
+        let mut state: u64 = 0x9E3779B97F4A7C15;
+        let mut next_u64 = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+
+        for _ in 0..20_000 {
+            let dpi = next_u64() as u32;
+            let _ = encode_dpi(dpi);
+            let hz = next_u64() as u16;
+            let _ = polling_rate_to_byte(hz);
+            let byte = next_u64() as u8;
+            let _ = polling_rate_from_byte(byte);
+            let _ = polling_rate_checksum(byte);
+        }
+
+        // dpi_checksum takes a slice — exercise it with random lengths too,
+        // since an off-by-one there would be a real adversarial-input risk.
+        let mut buf = vec![0u8; 64];
+        for chunk in buf.iter_mut() {
+            *chunk = next_u64() as u8;
+        }
+        for len in 0..=buf.len() {
+            let _ = dpi_checksum(&buf[..len]);
+        }
+    }
 }

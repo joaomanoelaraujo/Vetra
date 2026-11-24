@@ -111,4 +111,40 @@ mod tests {
         let report = [0x03, 0x99, 0x40, 0x03, 0x32];
         assert!(matches!(parse_event(&report), Some(DeviceEvent::Unrecognized(_))));
     }
+
+    #[test]
+    fn empty_and_undersized_reports_never_panic() {
+        // Short-circuit on `report.len() < 5` must be checked before
+        // indexing `report[1]` — this is the test that would catch a
+        // regression reordering that condition.
+        for len in 0..5 {
+            assert!(matches!(parse_event(&vec![0u8; len]), Some(DeviceEvent::Unrecognized(_))));
+        }
+    }
+
+    /// Offline fuzz pass (Fase 11 security review): a device isn't a
+    /// trusted input source — firmware can be flashed, a sibling model can
+    /// share the dongle PID (see HARDWARE.md), and a byte-level capture
+    /// tool could feed back malformed data. This hammers `parse_event` with
+    /// thousands of random-length, random-content buffers; the only
+    /// property under test is "never panics" (a bad report must become
+    /// `Unrecognized`/`None`, never a crash) — deliberately deterministic
+    /// (a small xorshift PRNG, fixed seed) so a failure is reproducible
+    /// without pulling in a fuzzing harness/dependency for one test.
+    #[test]
+    fn parse_event_never_panics_on_random_bytes() {
+        let mut state: u64 = 0x2545F4914F6CDD1D;
+        let mut next_u64 = move || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+
+        for _ in 0..20_000 {
+            let len = (next_u64() % 16) as usize;
+            let buf: Vec<u8> = (0..len).map(|_| (next_u64() % 256) as u8).collect();
+            let _ = parse_event(&buf);
+        }
+    }
 }
