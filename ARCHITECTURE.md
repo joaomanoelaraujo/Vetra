@@ -13,17 +13,25 @@ src-tauri/src/
   hid/          transporte HID genérico (hidapi), não sabe nada de protocolo
   drivers/      um módulo por modelo suportado; cada um implementa DeviceDriver
     attack_shark_x11/   protocolo, eventos, driver do X11 (ver HARDWARE.md)
+  battery_history.rs  histórico local de bateria, autonomia estimada (Fase 4)
+  settings.rs   configurações persistidas do usuário (limites de bateria, automação)
+  profiles.rs   perfis locais de DPI/polling rate, CRUD (Fase 9)
+  automation.rs detecção do app em primeiro plano (Win32), usada pela automação
+  tray.rs       ícone de bandeja dinâmico, flyout, menu de contexto (Fase 5)
   commands.rs   comandos Tauri expostos ao frontend
-  state.rs      AppState gerenciado pelo Tauri (Mutex<DeviceManager>)
-  lib.rs        monta o app, plugins, comandos
+  state.rs      AppState gerenciado pelo Tauri (Mutex por subsistema)
+  lib.rs        monta o app, plugins, comandos, thread de monitoramento em background
 
 src/
   components/layout/   TitleBar, Sidebar, DeviceStatus, AppShell
   components/command/  CommandPalette (Ctrl+K)
+  components/charts/   BatterySparkline (ver a skill `dataviz` antes de adicionar outro)
   components/ui/       PageHeader, EmptyState, StubPage
   pages/{device,customization,tools,system}/   uma página por item da sidebar
-  store/        Zustand: themeStore, motionStore, deviceStore
+  store/        Zustand: themeStore, motionStore, deviceStore, profilesStore,
+                statisticsStore (persistido via localStorage, opt-in)
   lib/          tipos compartilhados com o backend (types.ts) e helpers de janela
+  FlyoutApp.tsx janela compacta separada, aberta pelo clique no ícone de bandeja
 ```
 
 ## Por que capabilities, não feature flags por marca
@@ -81,3 +89,9 @@ compilar o recurso de ícone/versão do executável.
 Se outra máquina já tiver o Visual Studio Build Tools (workload "Desenvolvimento para
 desktop com C++"), o toolchain MSVC padrão deve funcionar sem nenhum desse workaround —
 nesse caso, remova o `rustup override` e o `.cargo/config.toml` deste diretório.
+
+Efeito colateral do mesmo bug de merge de manifesto: nesta toolchain GNU, o binário de
+`cargo test --lib` em modo **debug** trava ao iniciar (`STATUS_ENTRYPOINT_NOT_FOUND`)
+assim que a lib cresce o suficiente — e o mesmo acontece com qualquer `example` que
+linke a lib. O binário real do app (`vetra.exe`) não é afetado. Use
+`cargo test --lib --release` neste ambiente; ver TESTING.md para a bissecção completa.

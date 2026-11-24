@@ -3,6 +3,58 @@
 Formato livre por enquanto (sem versões publicadas ainda). Entradas em ordem
 cronológica inversa.
 
+## 2026-11-24 — Ícone de bandeja com dígitos, widget flutuante, auditoria de consolidação
+
+Início de uma auditoria pedida explicitamente para não deixar fases marcadas como
+"concluídas" com lacunas reais. Primeira entrega: bandeja do sistema.
+
+- **Ícone de bandeja (Fase 5):** reescrito para desenhar a porcentagem de bateria como
+  dígitos no próprio bitmap (fonte bitmap 5x7, halo escuro para contraste claro/escuro)
+  em vez de só no tooltip — o pedido original era "quero a porcentagem sempre visível
+  sem passar o mouse". Cor por faixa usa os limites configuráveis do usuário. Ocultação
+  automática durante tela cheia exclusiva (`SHQueryUserNotificationState`).
+- **Limitação documentada, não escondida:** Windows não dá a apps de terceiros um slot
+  de texto sempre visível ao lado do ícone (isso é exclusivo dos ícones nativos do
+  sistema) — ver ROADMAP.md e SettingsPage para a explicação dada ao usuário.
+- **Widget flutuante experimental (`widget.rs`, `WidgetApp.tsx`):** alternativa opt-in
+  independente da bandeja, posição automática (canto inferior direito do monitor
+  principal) ou manual, sem persistência de posição arrastada nesta versão.
+- **Recuperação após reinício do Explorer:** confirmado, lendo o código-fonte da
+  dependência `tray-icon`, que já é tratada pela própria crate — nada a implementar.
+- 4 novos testes (`tray::tests`), suíte em 32.
+
+## 2026-11-24 — Bateria persistente, DPI ligado e validado, diagnóstico/estatísticas
+
+- **Bateria (Fase 4):** histórico local (`battery_history.rs`, JSON em
+  `app_data_dir()`), consumo médio e autonomia estimada a partir de uma janela de
+  descarga recente, registro de última carga completa, limites de notificação
+  (fraca/crítica) agora configuráveis pelo usuário (Configurações → Bateria,
+  `settings.rs`) em vez de fixos em 20%/10%. Sparkline de histórico na página Energia.
+- **DPI (Fase 7):** `AttackSharkX11Driver::set_dpi_stage` implementado e ligado à UI
+  (Desempenho) e à Visão geral; validado contra hardware real por cabo (800 DPI, ACK de
+  sucesso do Report ID `0x04`) — ver HARDWARE.md. Só um estágio ativo por vez nesta
+  versão.
+- **Diagnóstico e Estatísticas (Fase 10):** laboratório de teste de cliques/scroll/taxa
+  de eventos observada (Diagnóstico); contadores opcionais de uso — cliques, scroll,
+  distância, tempo ativo — persistidos localmente, desativados por padrão
+  (Estatísticas). Ambos no nível do WebView, não do protocolo HID nem de um hook global
+  do Windows — ver TESTING.md para a limitação por extenso.
+- **Testes:** suíte cresceu de 11 para 23 testes automatizados. Descoberta de
+  toolchain: o binário de `cargo test --lib` em modo debug trava com
+  `STATUS_ENTRYPOINT_NOT_FOUND` neste ambiente GNU/MinGW assim que a lib cresce o
+  suficiente; `--release` contorna — ver ARCHITECTURE.md e TESTING.md.
+- **Segurança (Fase 11):** validação de entrada nos comandos novos (limites de bateria,
+  estágio de DPI); SECURITY.md atualizado.
+- **Distribuição (Fase 12):** configuração de bundle do Tauri (`tauri.conf.json`)
+  inspecionada e confirmada correta; `npm run tauri build` ainda não executado nesta
+  sessão.
+- **Perfis e automação (Fase 9):** perfis locais (`profiles.rs`) agrupando DPI/polling
+  rate, com CRUD completo na página Perfis e aplicação com um clique reusando os
+  comandos de escrita já validados. Alternância automática por aplicativo em primeiro
+  plano (página Automações), desligada por padrão — detecção via Win32
+  (`automation.rs`, nova dependência `windows-sys`, só leitura, sem elevação). Suíte de
+  testes foi de 23 para 28.
+
 ## 2026-11-23 — Comunicação HID real com o Attack Shark X11
 
 Marco: primeira leitura e primeira escrita confirmadas contra um Attack Shark X11 real

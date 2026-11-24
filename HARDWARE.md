@@ -69,9 +69,11 @@ Tudo em `src-tauri/src/drivers/attack_shark_x11/`:
 
 **O que ainda não existe:** botões, macros, iluminação, debounce, lift-off distance e
 motion sync (o PAW3311 não suporta os dois últimos nativamente, segundo a documentação
-da fonte), e leitura de DPI/perfis via o protocolo de autorização de leitura (`0xA0`) —
-só a escrita de DPI está implementada (não testada em hardware ainda), e só polling rate
-tem o ciclo completo leitura+escrita+confirmação validado.
+da fonte), e leitura de DPI/perfis via o protocolo de autorização de leitura (`0xA0`).
+Escrita de DPI e de polling rate têm o ciclo completo leitura+escrita+confirmação
+validado contra hardware real (ver "Estado real observado" abaixo) — mas DPI só
+configura um estágio ativo por vez nesta versão (editor completo de 8 estágios com
+cores fica para a Fase 9).
 
 ## Limitações de bateria (confirmado pela fonte)
 
@@ -119,6 +121,28 @@ respondeu, pela coleção Events, com `03 55 50 00 06` — um `CommandAck` de su
 o Report ID `0x06` — dentro de menos de 1 segundo. A interface mostrou "Polling rate
 definido para 500 Hz e confirmado pelo dispositivo" imediatamente após. Este é o
 primeiro comando de escrita deste projeto confirmado end-to-end contra hardware real.
+
+### Escrita de DPI (confirmado funcionando)
+
+Validado em uma sessão posterior, desta vez com a unidade conectada por cabo
+(`1D57:FA55`, "X11 Mouse") em vez do receptor 2.4GHz. Usando um probe autocontido
+(`examples/dpi_probe.rs`, que monta o relatório de 52 bytes à mão em vez de depender da
+lib — ver TESTING.md sobre por quê), o Vetra enviou pela coleção Commands o relatório de
+DPI de estágio único para 800 DPI:
+
+```
+04 38 01 00 00 01 00 00 12 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+ff ff ff 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 02 03 12
+```
+
+(`0x12` no offset 8 é o byte de DPI tabelado para 800 DPI, confirmado também pelo teste
+automatizado `encodes_documented_default_dpi_values`; `03 12` nos dois últimos bytes é o
+checksum de 16 bits documentado.) O dispositivo respondeu pela coleção Events com
+`03 55 50 00 04` — `CommandAck` de sucesso para o Report ID `0x04` (DPI) — e, logo em
+seguida, um relatório de bateria confirmando a mesma identidade (`03 55 40 03 64`,
+carregando, 100%). Este é o segundo comando de escrita deste projeto confirmado
+end-to-end contra hardware real, e fecha o item pendente da Fase 7 listado em
+TESTING.md.
 
 ### Anomalia observada, não reproduzida
 
