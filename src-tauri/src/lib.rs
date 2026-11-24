@@ -116,6 +116,22 @@ pub fn run() {
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        .on_window_event(|window, event| {
+            // The main window is a view onto background state that must keep
+            // running (HID monitoring, automation, raw input) — closing it
+            // (via the custom title bar's "X", which calls `window.close()`)
+            // must hide it, not tear down the whole process. Quitting is
+            // only ever "Sair" in the tray menu (`app.exit(0)`). Other
+            // windows (flyout, widget) already manage their own visibility
+            // via `.hide()`/`.show()` and never receive a user-triggered
+            // close request, so they're left to their default behavior.
+            if window.label() == "main" {
+                if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .setup(|app| {
             let handle = app.handle().clone();
             let state = state::AppState::new(handle.clone()).map_err(|e| {
