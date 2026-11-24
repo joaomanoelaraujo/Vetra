@@ -190,6 +190,25 @@ Duas camadas distintas, cada uma com seu próprio status:
   contam enquanto a janela do Vetra está em primeiro plano — mantidos como conferência
   cruzada do Raw Input, não substituídos por ele.
 
+### Benchmark de CPU/RAM
+
+Medido nesta sessão com o binário de release real (`cargo build --release`, LTO +
+`codegen-units=1`, com o mesmo Attack Shark X11 conectado e enviando relatórios de
+bateria continuamente), janela principal **escondida** (o estado padrão quando
+minimizado para a bandeja):
+
+| Métrica | Valor observado (idle, ~40s) |
+|---|---|
+| RAM (working set) | ~29 MB, estável |
+| CPU médio | < 1% (≈0,1s de CPU por 15s de parede) |
+| Threads | 23-25 |
+
+Isso cobre o caso de uso mais comum (app rodando em segundo plano, só a thread de
+monitoramento de 2s ativa). **Não medido ainda:** consumo com a janela principal
+visível e renderizando, com o Raw Input ligado durante uso ativo do mouse, ou com a
+automação por aplicativo ativa alternando perfis — todos exigem alguém interagindo de
+verdade com a janela, o que esta sessão não automatiza.
+
 ## O que falta antes de qualquer PR que mexa no driver do X11
 
 - Um teste de round-trip: construir um relatório completo com `build_dpi_report`, e

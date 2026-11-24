@@ -101,8 +101,8 @@ futura atualização automática entregando um binário adulterado.
   não solucionável por software (dois processos escrevendo no mesmo HID sempre podem
   colidir) — mitigado apenas pela janela de escrita curta e pela espera de ACK, nunca
   "resolvido".
-- Benchmark real de CPU/RAM: ver TESTING.md para os números desta sessão e o que ainda
-  falta medir (Raw Input ativo sob uso real, não só idle).
+- Benchmark de CPU/RAM sob uso ativo (janela aberta, Raw Input ligado) — só o idle foi
+  medido nesta sessão, ver TESTING.md.
 
 ## Relatando um problema
 
