@@ -5,6 +5,34 @@ mod device;
 mod drivers;
 mod hid;
 mod profiles;
+#[cfg(windows)]
+mod raw_input;
+#[cfg(not(windows))]
+mod raw_input {
+    //! Stub for non-Windows builds — this project only targets Windows in
+    //! practice (see ARCHITECTURE.md), but keeping these symbols around
+    //! avoids spreading `#[cfg(windows)]` into state.rs/commands.rs too.
+    #[derive(Debug, Clone, Copy, Default, serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct RawInputSnapshot {
+        pub clicks_by_button: [u64; 5],
+        pub scroll_ticks: u64,
+        pub distance_px: f64,
+        pub observed_hz: Option<f64>,
+        pub running: bool,
+    }
+    pub struct RawInputHandle;
+    impl RawInputHandle {
+        pub fn stop(self) {}
+    }
+    pub fn start() -> Option<RawInputHandle> {
+        None
+    }
+    pub fn snapshot(running: bool) -> RawInputSnapshot {
+        RawInputSnapshot { running, ..Default::default() }
+    }
+    pub fn reset() {}
+}
 mod settings;
 mod state;
 mod tray;
@@ -249,6 +277,9 @@ pub fn run() {
             commands::set_automation_enabled,
             commands::get_foreground_executable,
             commands::set_widget_enabled,
+            commands::get_raw_input_snapshot,
+            commands::set_raw_input_enabled,
+            commands::reset_raw_input_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

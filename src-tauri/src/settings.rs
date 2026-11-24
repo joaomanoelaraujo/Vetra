@@ -31,6 +31,9 @@ pub struct AppSettings {
     /// placement" — see `widget.rs::default_position`.
     pub widget_offset_x: Option<i32>,
     pub widget_offset_y: Option<i32>,
+    /// Opt-in Windows Raw Input mouse counter (see `raw_input.rs`) — off by
+    /// default, never registers the keyboard usage page.
+    pub raw_input_enabled: bool,
 }
 
 impl Default for AppSettings {
@@ -42,6 +45,7 @@ impl Default for AppSettings {
             widget_enabled: false,
             widget_offset_x: None,
             widget_offset_y: None,
+            raw_input_enabled: false,
         }
     }
 }
