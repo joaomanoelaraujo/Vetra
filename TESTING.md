@@ -16,7 +16,7 @@ deve dizer qual delas se aplica:
 
 ### Automatizado (Rust)
 
-`cd src-tauri && cargo test --lib --release` — 28 testes (ver nota sobre `--release`
+`cd src-tauri && cargo test --lib --release` — 48 testes (ver nota sobre `--release`
 logo abaixo):
 
 - `drivers::attack_shark_x11::events::tests` (5): parser de eventos
@@ -40,6 +40,22 @@ logo abaixo):
 - `profiles::tests` (5): rejeição de nome vazio, rejeição de DPI/polling rate fora dos
   valores válidos, CRUD completo (criar/listar/editar/excluir), busca case-insensitive
   por executável vinculado, e falha ao editar um perfil inexistente.
+- `tray::tests` (4), `raw_input::tests` (5): ver suas respectivas seções abaixo.
+- `persist::tests` (4): round-trip de escrita atômica, fallback para o padrão com
+  arquivo ausente, fallback para o padrão com JSON corrompido, e que a escrita atômica
+  nunca deixa um `.tmp` para trás nem um arquivo parcialmente escrito.
+- `attack_shark_x11::tests` (4, no `mod.rs`): um `CommandAck` confirma identidade e
+  registra a si mesmo; um ACK "estranho" (report ID diferente) sobrescreve
+  `last_ack` com ele mesmo em vez de ser ignorado silenciosamente (é assim que
+  `send_and_await_ack` nunca confunde o ACK de outro comando com o seu — ver
+  SECURITY.md); um relatório não reconhecido só rebaixa a identidade enquanto ela
+  ainda não foi confirmada; nunca rebaixa uma identidade já confirmada.
+- **Fuzzing offline** (Fase 11, `events::tests::parse_event_never_panics_on_random_bytes`,
+  `protocol::tests::encoders_never_panic_on_arbitrary_input`): 20.000 entradas aleatórias
+  cada (PRNG determinístico, semente fixa — sem dependência de fuzzing externa, sem
+  tocar hardware), verificando só "nunca entra em pânico". Pegou um erro real no próprio
+  teste (expectativa errada sobre o retorno de `parse_event` para relatórios vazios)
+  durante o desenvolvimento desta sessão — o parser em si já estava correto.
 
 **Não** coberto: os construtores de relatório completos (`build_dpi_report`,
 `build_polling_rate_report`) contra o exemplo de 52 bytes documentado — os testes acima
