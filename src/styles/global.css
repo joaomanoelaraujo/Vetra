@@ -24,6 +24,13 @@
     user-select: none;
   }
 
+  /* The experimental widget window floats directly over the desktop/other
+     apps, so its body must stay transparent outside the rounded pill the
+     widget itself draws — see WidgetApp.tsx and widget.rs. */
+  body.widget-window {
+    background-color: transparent;
+  }
+
   input,
   textarea {
     user-select: text;
