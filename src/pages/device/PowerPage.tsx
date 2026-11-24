@@ -1,8 +1,10 @@
 import { BatteryCharging, BatteryWarning } from "lucide-react";
+import { useEffect } from "react";
 
+import { BatterySparkline } from "../../components/charts/BatterySparkline";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { formatBatteryLevel, formatChargingState } from "../../lib/types";
+import { formatAutonomyHours, formatBatteryLevel, formatChargingState, formatRelativeTimestamp } from "../../lib/types";
 import { activeDevice, useDeviceStore } from "../../store/deviceStore";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
@@ -17,7 +19,15 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 export function PowerPage() {
   const devices = useDeviceStore((s) => s.devices);
   const liveState = useDeviceStore((s) => s.liveState);
+  const batteryHistory = useDeviceStore((s) => s.batteryHistory);
+  const refreshBatteryHistory = useDeviceStore((s) => s.refreshBatteryHistory);
   const device = activeDevice(devices);
+
+  useEffect(() => {
+    refreshBatteryHistory();
+    const interval = setInterval(refreshBatteryHistory, 30_000);
+    return () => clearInterval(interval);
+  }, [refreshBatteryHistory]);
 
   if (!device) {
     return (
@@ -63,13 +73,44 @@ export function PowerPage() {
             <div className="rounded-lg border border-border bg-surface">
               <InfoRow label="Nível de bateria" value={formatBatteryLevel(liveState.battery)} />
               <InfoRow label="Estado de carregamento" value={formatChargingState(liveState.charging)} />
-              <InfoRow label="Autonomia estimada" value="Indisponível — histórico insuficiente" />
-              <InfoRow label="Última carga completa" value="Indisponível nesta versão" />
+              <InfoRow
+                label="Autonomia estimada"
+                value={
+                  batteryHistory?.estimatedAutonomyHours != null
+                    ? formatAutonomyHours(batteryHistory.estimatedAutonomyHours)
+                    : "Indisponível — histórico insuficiente"
+                }
+              />
+              <InfoRow
+                label="Última carga completa"
+                value={
+                  batteryHistory?.lastFullChargeAt != null
+                    ? formatRelativeTimestamp(batteryHistory.lastFullChargeAt)
+                    : "Ainda não observada nesta instalação"
+                }
+              />
+              {batteryHistory?.averageDischargePctPerHour != null && (
+                <InfoRow
+                  label="Consumo médio"
+                  value={`${batteryHistory.averageDischargePctPerHour.toFixed(1)}%/h`}
+                />
+              )}
             </div>
+
+            {batteryHistory && batteryHistory.samples.length >= 2 && (
+              <div className="mt-4 rounded-lg border border-border bg-surface px-4 py-3">
+                <div className="mb-2 text-xs font-medium text-tertiary">
+                  Histórico de bateria ({batteryHistory.samples.length} leituras)
+                </div>
+                <BatterySparkline samples={batteryHistory.samples} />
+              </div>
+            )}
+
             <p className="mt-4 text-xs text-tertiary">
               Estes valores vêm de um relatório assíncrono que o próprio mouse envia periodicamente (a cada poucos
-              segundos, observado nesta sessão); não é uma leitura sob demanda. Histórico de bateria, consumo médio e
-              autonomia estimada exigem persistência local, ainda não implementada — ver ROADMAP.md (Fase 4).
+              segundos, observado nesta sessão); não é uma leitura sob demanda. Autonomia estimada e consumo médio só
+              aparecem depois que houver um período real de descarga registrado localmente (ver TESTING.md) — logo
+              após instalar, ou enquanto o mouse estiver carregando, eles ficam indisponíveis por padrão.
             </p>
           </>
         )}

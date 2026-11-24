@@ -84,3 +84,49 @@ export function formatChargingState(c: ChargingState): string {
       return "Desconhecido";
   }
 }
+
+export interface AppSettings {
+  batteryLowThreshold: number;
+  batteryCriticalThreshold: number;
+  automationEnabled: boolean;
+  widgetEnabled: boolean;
+  widgetOffsetX: number | null;
+  widgetOffsetY: number | null;
+}
+
+export interface BatterySample {
+  timestamp: number;
+  percentage: number;
+  charging: boolean;
+}
+
+export interface BatteryHistorySummary {
+  samples: BatterySample[];
+  averageDischargePctPerHour: number | null;
+  estimatedAutonomyHours: number | null;
+  lastFullChargeAt: number | null;
+}
+
+export function formatRelativeTimestamp(unixSeconds: number): string {
+  const diffMs = Date.now() - unixSeconds * 1000;
+  const diffMin = Math.round(diffMs / 60_000);
+  if (diffMin < 1) return "agora mesmo";
+  if (diffMin < 60) return `há ${diffMin} min`;
+  const diffH = Math.round(diffMin / 60);
+  if (diffH < 24) return `há ${diffH}h`;
+  const diffD = Math.round(diffH / 24);
+  return `há ${diffD} dia${diffD === 1 ? "" : "s"}`;
+}
+
+export function formatAutonomyHours(hours: number): string {
+  if (hours < 1) return `${Math.round(hours * 60)} min`;
+  return `${hours.toFixed(1)} h`;
+}
+
+export interface Profile {
+  id: string;
+  name: string;
+  dpi: number | null;
+  pollingRateHz: number | null;
+  linkedExecutable: string | null;
+}
