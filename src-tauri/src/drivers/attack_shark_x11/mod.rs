@@ -106,9 +106,6 @@ struct SharedState {
     /// if its last-written DPI is actually something else.
     active_dpi: Option<u32>,
     polling_rate_hz: Option<u16>,
-    /// Bumped on every `CommandAck` event; lets a writer notice a *new* ack
-    /// arrived after it sent a command, instead of reading a stale one.
-    ack_seq: u32,
     last_ack: Option<(bool, u8)>,
 }
 
@@ -227,8 +224,20 @@ impl AttackSharkX11Driver {
 
     /// Sends `report` and waits (up to `timeout`) for a `CommandAck` event
     /// for `expected_report_id` to arrive on the Events thread.
+    ///
+    /// Correlation note (security/stability review): `last_ack` is read
+    /// fresh from the shared state on *every* tick once any new ack has
+    /// arrived, and only a report-id match ever returns — a stray ack for a
+    /// different command (the official driver's own traffic, or a delayed
+    /// ack for a previous write) is never mistaken for this one's. Only one
+    /// `send_and_await_ack` call can be in flight at a time regardless,
+    /// since callers always hold `DeviceManager`'s mutex for the whole
+    /// write+wait (see `commands::set_dpi_stage`/`set_polling_rate`), so
+    /// there's no concurrent-write race to correlate against in the first
+    /// place — this loop only has to survive *unrelated* acks, not
+    /// concurrent *ours*.
     fn send_and_await_ack(&self, device: &HidDevice, report: &[u8], expected_report_id: u8, timeout: Duration) -> Result<(), HidError> {
-        let seq_before = self.ack_seq_counter.load(Ordering::Relaxed);
+        let mut seq_before = self.ack_seq_counter.load(Ordering::Relaxed);
         device.send_feature_report(report)?;
 
         let deadline = std::time::Instant::now() + timeout;
@@ -236,6 +245,7 @@ impl AttackSharkX11Driver {
             std::thread::sleep(Duration::from_millis(40));
             let seq_now = self.ack_seq_counter.load(Ordering::Relaxed);
             if seq_now != seq_before {
+                seq_before = seq_now;
                 let state = self.shared.lock().expect("state mutex poisoned");
                 if let Some((success, report_id)) = state.last_ack {
                     if report_id == expected_report_id {
@@ -415,4 +425,45 @@ pub fn build_dpi_report(
     buf[50] = hi;
     buf[51] = lo;
     Ok(buf)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_command_ack_confirms_identity_and_records_itself() {
+        let mut state = SharedState::default();
+        apply_event(&mut state, &DeviceEvent::CommandAck { success: true, report_id: 0x06 });
+        assert_eq!(state.identity, DeviceIdentity::Confirmed);
+        assert_eq!(state.last_ack, Some((true, 0x06)));
+    }
+
+    #[test]
+    fn a_stray_ack_for_a_different_report_id_overwrites_last_ack_with_itself() {
+        // send_and_await_ack always compares against the *current* last_ack
+        // against its own expected_report_id — it never "remembers" an
+        // earlier ack, so an ack for someone else's command just becomes
+        // the new (non-matching) last_ack, not a false positive for ours.
+        let mut state = SharedState::default();
+        apply_event(&mut state, &DeviceEvent::CommandAck { success: true, report_id: 0x06 });
+        apply_event(&mut state, &DeviceEvent::CommandAck { success: false, report_id: 0x04 });
+        assert_eq!(state.last_ack, Some((false, 0x04)));
+    }
+
+    #[test]
+    fn an_unrecognized_report_only_downgrades_identity_while_still_unconfirmed() {
+        let mut state = SharedState::default();
+        apply_event(&mut state, &DeviceEvent::Unrecognized(vec![0x03, 0x99]));
+        assert_eq!(state.identity, DeviceIdentity::Mismatch(0x99));
+    }
+
+    #[test]
+    fn an_unrecognized_report_never_downgrades_an_already_confirmed_identity() {
+        let mut state = SharedState::default();
+        apply_event(&mut state, &DeviceEvent::Battery { charging: ChargingState::NotCharging, level: BatteryLevel::Percentage(50) });
+        assert_eq!(state.identity, DeviceIdentity::Confirmed);
+        apply_event(&mut state, &DeviceEvent::Unrecognized(vec![0x03, 0x99]));
+        assert_eq!(state.identity, DeviceIdentity::Confirmed);
+    }
 }

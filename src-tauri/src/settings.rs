@@ -85,19 +85,13 @@ pub fn load(app: &AppHandle) -> AppSettings {
     let Some(path) = settings_path(app) else {
         return AppSettings::default();
     };
-    let Ok(raw) = std::fs::read_to_string(&path) else {
-        return AppSettings::default();
-    };
-    serde_json::from_str(&raw).unwrap_or_default()
+    crate::persist::load_or_default(&path)
 }
 
 pub fn save(app: &AppHandle, settings: &AppSettings) -> Result<(), String> {
     let path = settings_path(app).ok_or("diretório de dados do aplicativo indisponível")?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
     let raw = serde_json::to_string_pretty(settings).map_err(|e| e.to_string())?;
-    std::fs::write(&path, raw).map_err(|e| e.to_string())
+    crate::persist::atomic_write(&path, &raw).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

@@ -4,6 +4,7 @@ mod commands;
 mod device;
 mod drivers;
 mod hid;
+mod persist;
 mod profiles;
 #[cfg(windows)]
 mod raw_input;
