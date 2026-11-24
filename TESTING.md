@@ -152,22 +152,27 @@ rodando e alternância manual de foco para observar). Antes de confiar nisso em 
 diário, alguém precisa criar um perfil vinculado a um executável real, ativar a
 automação e alternar para aquele app para confirmar que o DPI/polling rate muda.
 
-### Diagnóstico e estatísticas (laboratório de cliques/scroll, contadores de uso)
+### Diagnóstico e estatísticas (laboratório de cliques/scroll, Raw Input, contadores)
 
-Ambos implementados inteiramente no frontend, sem envolver o protocolo HID do X11 —
-isso é uma limitação deliberada, não um corte de canto escondido:
+Duas camadas distintas, cada uma com seu próprio status:
 
 - O "laboratório de cliques, scroll e taxa de eventos" (Diagnóstico) reage a eventos de
-  ponteiro padrão do WebView, não a uma captura USB bruta. A "taxa observada" é limitada
-  por como o SO/WebView agrupa eventos de ponteiro para renderização — ela sub-reporta
-  taxas acima de ~125-250Hz e não deve ser usada para validar o polling rate real do
-  dispositivo (isso já está validado separadamente, ver acima); serve como checagem
-  relativa, não absoluta.
-- Os contadores de Estatísticas (cliques, scroll, distância, tempo ativo) só contam
-  enquanto a janela do Vetra está em primeiro plano — não é um hook global de input do
-  Windows (isso exigiria `SetWindowsHookEx(WH_MOUSE_LL)` com uma thread de bomba de
-  mensagens dedicada, não implementado). A cópia da própria página já avisa disso; este
-  parágrafo é o registro técnico do porquê.
+  ponteiro padrão do WebView, não a uma captura USB bruta. A "taxa observada" ali é
+  limitada por como o SO/WebView agrupa eventos de ponteiro para renderização — sub-
+  reporta taxas acima de ~125-250Hz; serve como checagem relativa, não absoluta.
+- **Raw Input nativo (`raw_input.rs`)** — testado automaticamente só na parte pura
+  (decodificação de `usButtonFlags`/`usButtonData`, 5 testes), já que o resto depende de
+  uma janela de mensagem real do Windows e um dispositivo físico gerando eventos.
+  **Não testado contra o sistema real ainda:** registrar o listener de verdade, gerar
+  cliques/scroll/movimento com o X11 físico e confirmar que os contadores sobem, que o
+  filtro por VID/PID exclui outros mouses conectados, que funciona com a janela
+  principal fechada, e que não interfere em jogos (a doc do módulo explica por que
+  Raw Input foi escolhido em vez de `SetWindowsHookEx` — menor invasividade — mas isso
+  nunca foi medido ao vivo, incluindo impacto real de CPU/latência). Ver Fase 11 para o
+  pedido de benchmark pendente.
+- Os contadores de Estatísticas no WebView (cliques, scroll, distância, tempo ativo) só
+  contam enquanto a janela do Vetra está em primeiro plano — mantidos como conferência
+  cruzada do Raw Input, não substituídos por ele.
 
 ## O que falta antes de qualquer PR que mexa no driver do X11
 

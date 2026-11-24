@@ -3,6 +3,22 @@
 Formato livre por enquanto (sem versões publicadas ainda). Entradas em ordem
 cronológica inversa.
 
+## 2026-11-24 — Raw Input nativo para estatísticas, correção de fechar-para-bandeja
+
+- **Raw Input (Fase 10):** `raw_input.rs`, camada nativa Windows (não um hook global
+  `SetWindowsHookEx`) que conta cliques/scroll/movimento do Attack Shark X11
+  especificamente (filtro por VID/PID via `GetRawInputDeviceInfoW`), system-wide,
+  mesmo com a janela principal fechada. Nunca registra a página de uso do teclado —
+  não existe caminho de código que veja uma tecla. Opt-in, desligado por padrão.
+  Integrado em Diagnóstico (taxa observada) e Estatísticas (nova seção "Contagem do
+  sistema", ao lado da contagem local no WebView já existente, não a substituindo).
+- **Correção importante:** fechar a janela principal (botão "X" da barra de título
+  customizada) estava derrubando o processo inteiro, matando a thread de
+  monitoramento em background — direto contra o que o projeto sempre disse que fazia.
+  Agora só esconde a janela; "Sair" no menu da bandeja é o único jeito de encerrar.
+- 5 novos testes (decodificação pura de flags de botão/scroll do Raw Input), suíte em
+  37.
+
 ## 2026-11-24 — Ícone de bandeja com dígitos, widget flutuante, auditoria de consolidação
 
 Início de uma auditoria pedida explicitamente para não deixar fases marcadas como

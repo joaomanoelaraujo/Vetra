@@ -90,15 +90,20 @@ confirmado está conectado. **Faltando:** qualquer coisa que dependa de botões/
 iluminação (Fase 8) nos perfis, e perfis armazenados no próprio dispositivo.
 
 ## Fase 10 — Diagnóstico e estatísticas
-**Feito, com uma limitação deliberada e documentada.** Página de Diagnóstico mostra
-enumeração HID real e bruta de propósito (inclusive dispositivos não suportados), mais
-um laboratório de teste de cliques/scroll e uma taxa de eventos observada. Página de
-Estatísticas: contadores opcionais (desativados por padrão) de cliques por botão,
-scroll, distância percorrida e tempo ativo, persistidos localmente. **Limitação
-deliberada:** tudo isso roda no nível do WebView/SO, não via protocolo HID do X11 nem
-via hook global de input do Windows — contagens só valem enquanto a janela do Vetra
-está em primeiro plano, e a "taxa observada" sub-reporta frequências altas por causa do
-coalescing de eventos do SO. Ver TESTING.md para o porquê completo.
+**Feito, com uma camada nativa adicionada depois da limitação original ser
+identificada.** Página de Diagnóstico mostra enumeração HID real e bruta de propósito
+(inclusive dispositivos não suportados), um laboratório de teste de cliques/scroll no
+WebView, e a taxa de relatório observada via Raw Input. Página de Estatísticas:
+contadores opcionais (desativados por padrão) de duas fontes —
+(1) **Raw Input nativo** (`raw_input.rs`): cliques, scroll e distância contados
+system-wide, filtrados pelo VID/PID exato do Attack Shark X11, via a API Raw Input do
+Windows (não um hook global `SetWindowsHookEx`, mais leve, e que nunca registra a
+página de uso do teclado — não há caminho de código que veja uma tecla), funciona com a
+janela principal fechada; (2) **contagem local no WebView** (a implementação original),
+mantida como conferência cruzada, que só conta com a janela em primeiro plano. **Não**
+confundir "taxa observada" (relatórios/segundo efetivamente entregues, de qualquer
+fonte) com uma medição elétrica exata do polling rate configurado. Ver TESTING.md para
+o que ainda falta validar com hardware/uso real.
 
 ## Fase 11 — Segurança, testes e otimização
 **Parcial.** Os princípios (permissões mínimas no Tauri, validação de entrada, sem
