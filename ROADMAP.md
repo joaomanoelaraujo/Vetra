@@ -1,19 +1,33 @@
 # ROADMAP.md
 
-Status em 2026-11-24. "Feito" significa implementado e testado (automatizado); "feito,
-não validado em hardware" significa que o código existe e passa nos testes automatizados
-mas nunca rodou contra um X11 real.
+Status em 2026-11-24. Cada fase começa com um destes seis rótulos — nunca "concluído"
+puro e simples quando ainda há requisito pendente, mesmo que o grosso esteja pronto:
+
+- **Concluído e validado** — implementado, testado automaticamente, e confirmado contra
+  hardware/sistema real (não só documentação ou dado sintético).
+- **Implementado sem validação física** — o código existe e passa nos testes
+  automatizados, mas nunca rodou contra o X11 real ou o cenário real que importa.
+- **Parcialmente implementado** — parte do escopo da fase está pronta (possivelmente já
+  validada), parte não.
+- **Experimental** — existe, roda, mas é uma solução alternativa/aproximada, não a
+  forma "definitiva" do recurso (ex.: o widget flutuante em vez do ícone nativo).
+- **Bloqueado tecnicamente** — não avança sem um recurso externo que ainda não existe
+  nesta sessão: protocolo não documentado, ferramenta não instalada, autorização não
+  dada. Não é falta de esforço, é uma dependência real.
+- **Não iniciado** — nenhum trabalho ainda.
 
 ## Fase 1 — Pesquisa técnica, protocolos e viabilidade
-**Feito.** VID/PID, estrutura de relatórios, checksums e limitações de bateria do X11
-documentados em HARDWARE.md, com fontes verificadas (não apenas citadas de memória).
+**Concluído e validado.** VID/PID, estrutura de relatórios, checksums e limitações de
+bateria do X11 documentados em HARDWARE.md, com fontes verificadas (não apenas citadas
+de memória).
 
 ## Fase 2 — Fundação arquitetural e design system
-**Feito.** Scaffold Tauri 2 + React + TS, tokens de design, shell visual completo
-(title bar, sidebar, roteamento, paleta de comandos, temas claro/escuro/automático).
+**Concluído e validado.** Scaffold Tauri 2 + React + TS, tokens de design, shell visual
+completo (title bar, sidebar, roteamento, paleta de comandos, temas claro/escuro/
+automático).
 
 ## Fase 3 — Identificação e comunicação com o X11
-**Feito e validado em hardware real.** Enumeração HID, identificação exata das
+**Parcialmente implementado, com o essencial validado em hardware real.** Enumeração HID, identificação exata das
 coleções Events/Commands via `hid_probe`, abertura de uma conexão HID viva, leitura
 contínua em background e confirmação de identidade por Device ID (`0x55`) estão todos
 funcionando contra um X11 real — ver HARDWARE.md. Reconexão automática
@@ -22,8 +36,8 @@ implementada mas não foi exercida com uma desconexão física real ainda (ver
 TESTING.md). **Faltando:** leitura de DPI/perfis via protocolo `0xA0`.
 
 ## Fase 4 — Monitoramento de bateria
-**Feito, com leitura ao vivo e persistência validadas em hardware; autonomia estimada
-ainda não observada preenchida com dado real.** Leitura contínua de bateria/carregamento
+**Parcialmente implementado, com a leitura ao vivo e a persistência validadas em
+hardware real.** Leitura contínua de bateria/carregamento
 em background: confirmado real. Notificações de bateria baixa/crítica/carga completa:
 implementadas, com limites agora personalizáveis pelo usuário (Configurações →
 Bateria, validados em `settings.rs`) em vez de fixos em 20%/10%. Histórico de bateria
@@ -36,8 +50,9 @@ desenvolvimento, então a UI de autonomia estimada nunca foi vista preenchida co
 valor real — só com dados sintéticos nos testes automatizados (ver TESTING.md).
 
 ## Fase 5 — Integração com a barra de tarefas
-**Implementado sem validação visual final; parcialmente bloqueado por limitação real
-da plataforma.** Ícone de bandeja (`src-tauri/src/tray.rs`) agora renderiza a
+**Parcialmente implementado — mistura de "implementado sem validação física" (ícone
+nativo), "experimental" (widget) e "bloqueado tecnicamente" (texto nativo ao lado do
+ícone).** Ícone de bandeja (`src-tauri/src/tray.rs`) agora renderiza a
 porcentagem de bateria como dígitos desenhados no próprio bitmap do ícone (fonte
 bitmap 5x7 com halo escuro para contraste em tema claro/escuro), não só no tooltip —
 cor por faixa usando os limites configuráveis do usuário, selo de raio quando
@@ -57,11 +72,12 @@ desta reescrita — ver TESTING.md para o que falta validar (legibilidade dos d�
 tamanho real de 16px, comportamento multi-monitor, ocultação em jogo real).
 
 ## Fase 6 — Interface principal e navegação
-**Feito** como parte da Fase 2 (as duas foram desenvolvidas juntas, dado que a sidebar e
+**Concluído e validado**, como parte da Fase 2 (as duas foram desenvolvidas juntas, dado que a sidebar e
 as páginas precisavam existir para validar o design system).
 
 ## Fase 7 — Configurações de desempenho
-**Parcial, com polling rate e DPI (escrita) validados em hardware real.** Polling rate:
+**Parcialmente implementado, com polling rate e DPI (escrita) validados em hardware
+real; o restante bloqueado tecnicamente.** Polling rate:
 controle completo na página Desempenho, com escrita real + confirmação por ACK do
 firmware testada contra o X11 conectado (125/250/500/1000Hz — ver HARDWARE.md). DPI:
 escrita de um único estágio ativo também ligada à UI e validada contra hardware real
@@ -73,10 +89,18 @@ debounce, lift-off distance, configurações de suspensão — nenhum dos três 
 documentado ainda (ver HARDWARE.md).
 
 ## Fase 8 — Botões, macros e iluminação
-**Não iniciado.**
+**Bloqueado tecnicamente.** Não existe, em nenhuma fonte encontrada, documentação do
+protocolo para botões/macros/iluminação/debounce/suspensão do X11 (ver HARDWARE.md). A
+única forma honesta de avançar é captura passiva de tráfego USB do software oficial
+contra o dispositivo real — isso exige Wireshark + USBPcap (nenhum dos dois instalado
+nesta máquina) e uma sessão elevada (administrador), nenhum dos quais esta sessão
+consegue obter sozinha. Não é "não iniciado" por falta de esforço — é uma dependência
+real de ferramenta/autorização que falta destravar.
 
 ## Fase 9 — Perfis inteligentes
-**Feito no escopo possível hoje — perfis são software, não armazenamento on-device.**
+**Parcialmente implementado — o CRUD de perfis está concluído e validado (reenvia
+comandos já testados em hardware); a automação por app existe mas não foi testada ao
+vivo.** Perfis são software, não armazenamento on-device.
 Perfis locais (`profiles.rs`, JSON em `app_data_dir()`) agrupam o que o Vetra já sabe
 escrever de verdade no X11 (DPI de um estágio, polling rate); "aplicar" um perfil
 reenvia os mesmos comandos validados em hardware na Fase 7, não grava nada na memória
@@ -90,8 +114,9 @@ confirmado está conectado. **Faltando:** qualquer coisa que dependa de botões/
 iluminação (Fase 8) nos perfis, e perfis armazenados no próprio dispositivo.
 
 ## Fase 10 — Diagnóstico e estatísticas
-**Feito, com uma camada nativa adicionada depois da limitação original ser
-identificada.** Página de Diagnóstico mostra enumeração HID real e bruta de propósito
+**Parcialmente implementado — a parte WebView está concluída e validada (é só API de
+navegador); a camada nativa de Raw Input existe e compila mas nunca foi exercida contra
+o dispositivo real.** Página de Diagnóstico mostra enumeração HID real e bruta de propósito
 (inclusive dispositivos não suportados), um laboratório de teste de cliques/scroll no
 WebView, e a taxa de relatório observada via Raw Input. Página de Estatísticas:
 contadores opcionais (desativados por padrão) de duas fontes —
@@ -106,15 +131,17 @@ fonte) com uma medição elétrica exata do polling rate configurado. Ver TESTIN
 o que ainda falta validar com hardware/uso real.
 
 ## Fase 11 — Segurança, testes e otimização
-**Parcial.** Os princípios (permissões mínimas no Tauri, validação de entrada, sem
-administrador) guiam o código desde o início — ver SECURITY.md. Validação de entrada
-adicionada para os comandos novos desta fase (limites de bateria com
-`AppSettings::with_thresholds`, estágio de DPI limitado a `NUM_DPI_STAGES`). Suíte de
-testes automatizados cresceu de 11 para 23 (ver TESTING.md, inclusive a descoberta e o
-contorno de um bug de toolchain que travava o binário de teste em modo debug neste
-ambiente MinGW). **Faltando:** timeouts/política de reconexão explícitos na camada de
-transporte, verificação de assinatura de atualizações (mecanismo de atualização em si
-ainda não existe), fuzzing do parsing de protocolo contra entradas adversariais.
+**Parcialmente implementado, com boa parte concluída e validada por teste.** Os
+princípios (permissões mínimas no Tauri, validação de entrada, sem administrador) guiam
+o código desde o início — ver SECURITY.md. Nesta sessão: validação de entrada nos
+comandos novos, persistência atômica (escreve em arquivo temporário + `rename`) com
+recuperação testada de JSON corrompido/ausente, correlação de ACK revisada (nunca
+confunde o ACK de outro comando com o esperado) e coberta por teste direto, fuzzing
+offline dos parsers (20 mil entradas aleatórias cada, sem tocar hardware), auditoria das
+permissões Tauri e das dependências (ver SECURITY.md). Suíte de testes automatizados
+cresceu de 11 para 48. **Faltando:** verificação de assinatura de atualizações
+(mecanismo de atualização em si ainda não existe — Fase 12), benchmark real de CPU/RAM
+sob uso ativo (ver TESTING.md para os números de idle já coletados).
 
 ## Fase 12 — Instalador, documentação e distribuição
 **Parcial.** `tauri.conf.json` já tem `bundle.active: true` com `targets: "all"` e
