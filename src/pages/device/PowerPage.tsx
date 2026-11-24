@@ -21,6 +21,8 @@ export function PowerPage() {
   const liveState = useDeviceStore((s) => s.liveState);
   const batteryHistory = useDeviceStore((s) => s.batteryHistory);
   const refreshBatteryHistory = useDeviceStore((s) => s.refreshBatteryHistory);
+  const settings = useDeviceStore((s) => s.settings);
+  const refreshSettings = useDeviceStore((s) => s.refreshSettings);
   const device = activeDevice(devices);
 
   useEffect(() => {
@@ -28,6 +30,10 @@ export function PowerPage() {
     const interval = setInterval(refreshBatteryHistory, 30_000);
     return () => clearInterval(interval);
   }, [refreshBatteryHistory]);
+
+  useEffect(() => {
+    refreshSettings();
+  }, [refreshSettings]);
 
   if (!device) {
     return (
@@ -43,8 +49,10 @@ export function PowerPage() {
   }
 
   const percentageValue = liveState?.battery.kind === "percentage" ? liveState.battery.value : null;
-  const low = percentageValue !== null && percentageValue <= 20;
-  const critical = percentageValue !== null && percentageValue <= 10;
+  const lowThreshold = settings?.batteryLowThreshold ?? 20;
+  const criticalThreshold = settings?.batteryCriticalThreshold ?? 10;
+  const low = percentageValue !== null && percentageValue <= lowThreshold;
+  const critical = percentageValue !== null && percentageValue <= criticalThreshold;
 
   return (
     <div>

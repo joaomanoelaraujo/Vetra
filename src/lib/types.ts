@@ -92,6 +92,8 @@ export interface AppSettings {
   widgetEnabled: boolean;
   widgetOffsetX: number | null;
   widgetOffsetY: number | null;
+  rawInputEnabled: boolean;
+  startMinimized: boolean;
 }
 
 export interface BatterySample {

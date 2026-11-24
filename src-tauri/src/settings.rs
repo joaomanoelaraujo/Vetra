@@ -34,6 +34,10 @@ pub struct AppSettings {
     /// Opt-in Windows Raw Input mouse counter (see `raw_input.rs`) — off by
     /// default, never registers the keyboard usage page.
     pub raw_input_enabled: bool,
+    /// When true, the main window starts hidden (useful paired with
+    /// autostart — launch at login without a window popping up); open it
+    /// from the tray menu's "Abrir Vetra" as usual.
+    pub start_minimized: bool,
 }
 
 impl Default for AppSettings {
@@ -46,6 +50,7 @@ impl Default for AppSettings {
             widget_offset_x: None,
             widget_offset_y: None,
             raw_input_enabled: false,
+            start_minimized: false,
         }
     }
 }

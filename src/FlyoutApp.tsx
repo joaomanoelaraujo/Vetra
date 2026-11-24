@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import { ExternalLink, Mouse } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { formatBatteryLevel, formatChargingState, formatVidPid, type DeviceState } from "./lib/types";
+import { formatAutonomyHours, formatBatteryLevel, formatChargingState, formatVidPid, type BatteryHistorySummary, type DeviceState } from "./lib/types";
 
 const CONNECTION_LABEL: Record<string, string> = {
   usb: "USB",
@@ -23,12 +23,21 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function FlyoutApp() {
   const [state, setState] = useState<DeviceState | null>(null);
+  const [batteryHistory, setBatteryHistory] = useState<BatteryHistorySummary | null>(null);
 
   useEffect(() => {
     invoke<DeviceState | null>("get_device_state").then(setState).catch(() => {});
     const unlisten = listen<DeviceState>("device-state-changed", (e) => setState(e.payload));
+
+    function refreshBatteryHistory() {
+      invoke<BatteryHistorySummary>("get_battery_history").then(setBatteryHistory).catch(() => {});
+    }
+    refreshBatteryHistory();
+    const interval = setInterval(refreshBatteryHistory, 30_000);
+
     return () => {
       unlisten.then((fn) => fn());
+      clearInterval(interval);
     };
   }, []);
 
@@ -58,9 +67,16 @@ export function FlyoutApp() {
           <div>
             <Row label="Bateria" value={formatBatteryLevel(state.battery)} />
             <Row label="Carregamento" value={formatChargingState(state.charging)} />
-            <Row label="Autonomia estimada" value="Indisponível" />
+            <Row
+              label="Autonomia estimada"
+              value={
+                batteryHistory?.estimatedAutonomyHours != null
+                  ? formatAutonomyHours(batteryHistory.estimatedAutonomyHours)
+                  : "Indisponível"
+              }
+            />
             <Row label="Conexão" value={CONNECTION_LABEL[state.info.connection] ?? "—"} />
-            <Row label="DPI atual" value="Indisponível" />
+            <Row label="DPI atual" value={state.activeDpi != null ? String(state.activeDpi) : "Indisponível"} />
             <Row label="Perfil ativo" value={state.activeProfile ?? "Indisponível"} />
           </div>
         </>

@@ -61,6 +61,7 @@ export function SettingsPage() {
   const refreshSettings = useDeviceStore((s) => s.refreshSettings);
   const updateBatteryThresholds = useDeviceStore((s) => s.updateBatteryThresholds);
   const setWidgetEnabled = useDeviceStore((s) => s.setWidgetEnabled);
+  const setStartMinimized = useDeviceStore((s) => s.setStartMinimized);
   const [lowInput, setLowInput] = useState("20");
   const [criticalInput, setCriticalInput] = useState("10");
   const [thresholdError, setThresholdError] = useState<string | null>(null);
@@ -204,8 +205,11 @@ export function SettingsPage() {
           >
             <Switch checked={autostart ?? false} onChange={toggleAutostart} />
           </SettingRow>
-          <SettingRow title="Iniciar minimizado" description="Ainda não implementado — chega na Fase 11.">
-            <Switch checked={false} onChange={() => {}} />
+          <SettingRow
+            title="Iniciar minimizado"
+            description="A janela principal começa escondida ao abrir (útil junto com 'Iniciar com o Windows'). Abra pelo menu da bandeja quando precisar."
+          >
+            <Switch checked={settings?.startMinimized ?? false} onChange={setStartMinimized} />
           </SettingRow>
         </div>
       </div>

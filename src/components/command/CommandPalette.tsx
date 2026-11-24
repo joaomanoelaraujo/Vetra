@@ -134,18 +134,26 @@ export function CommandPalette() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Buscar uma página ou ação…"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls="command-palette-list"
+                aria-activedescendant={results[activeIndex] ? `command-palette-option-${results[activeIndex].id}` : undefined}
                 className="w-full bg-transparent text-md text-primary placeholder:text-tertiary focus:outline-none"
               />
               <kbd className="rounded border border-border px-1.5 py-0.5 text-xs text-tertiary">Esc</kbd>
             </div>
-            <div className="max-h-[320px] overflow-y-auto p-1.5">
+            <div id="command-palette-list" role="listbox" className="max-h-[320px] overflow-y-auto p-1.5">
               {results.length === 0 && (
                 <div className="px-3 py-6 text-center text-sm text-tertiary">Nenhum resultado</div>
               )}
               {results.map((cmd, i) => (
                 <button
                   key={cmd.id}
+                  id={`command-palette-option-${cmd.id}`}
                   type="button"
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  tabIndex={-1}
                   onMouseEnter={() => setActiveIndex(i)}
                   onClick={() => commit(cmd)}
                   className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-md transition-colors duration-100 ${

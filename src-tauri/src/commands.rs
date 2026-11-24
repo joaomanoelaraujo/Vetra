@@ -221,6 +221,13 @@ pub fn reset_raw_input_stats() {
 }
 
 #[tauri::command]
+pub fn set_start_minimized(app: AppHandle, state: State<AppState>, enabled: bool) -> Result<(), String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.start_minimized = enabled;
+    crate::settings::save(&app, &settings)
+}
+
+#[tauri::command]
 pub fn set_widget_enabled(app: AppHandle, state: State<AppState>, enabled: bool) -> Result<(), String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
     settings.widget_enabled = enabled;
