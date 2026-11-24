@@ -1,10 +1,82 @@
 import { RefreshCw, Stethoscope } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatVidPid } from "../../lib/types";
 import { useDeviceStore } from "../../store/deviceStore";
+
+const BUTTON_LABELS: Record<number, string> = {
+  0: "Esquerdo",
+  1: "Meio",
+  2: "Direito",
+  3: "Voltar",
+  4: "Avançar",
+};
+
+/** Click/scroll/move test lab, entirely in the webview (no HID protocol
+ * involved) — exercises the same pointer the OS hands every app, not a raw
+ * USB capture. The "observed rate" below is bounded by how the OS/WebView
+ * coalesces pointer events for rendering, so it reads lower than the
+ * device's actual wire polling rate at anything above ~125-250Hz; it's
+ * useful as a relative sanity check, not as a replacement for the
+ * documented hardware-validated polling rate in Desempenho/HARDWARE.md. */
+function InputTestLab() {
+  const [lastButton, setLastButton] = useState<number | null>(null);
+  const [scrollTicks, setScrollTicks] = useState(0);
+  const [observedHz, setObservedHz] = useState<number | null>(null);
+  const timestamps = useRef<number[]>([]);
+  const flashTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function flashButton(button: number) {
+    setLastButton(button);
+    if (flashTimeout.current) clearTimeout(flashTimeout.current);
+    flashTimeout.current = setTimeout(() => setLastButton(null), 400);
+  }
+
+  function handleMove() {
+    const now = performance.now();
+    timestamps.current.push(now);
+    const cutoff = now - 1000;
+    timestamps.current = timestamps.current.filter((t) => t >= cutoff);
+    if (timestamps.current.length >= 2) {
+      const span = (timestamps.current[timestamps.current.length - 1] - timestamps.current[0]) / 1000;
+      setObservedHz(span > 0 ? Math.round((timestamps.current.length - 1) / span) : null);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-border bg-surface px-5 py-4">
+      <div className="mb-3 text-sm font-medium text-primary">Laboratório de cliques, scroll e taxa de eventos</div>
+      <div
+        className="flex h-32 cursor-crosshair select-none items-center justify-center rounded-md border border-dashed border-border bg-bg text-center text-xs text-tertiary"
+        onMouseDown={(e) => flashButton(e.button)}
+        onAuxClick={(e) => flashButton(e.button)}
+        onContextMenu={(e) => e.preventDefault()}
+        onWheel={() => setScrollTicks((n) => n + 1)}
+        onMouseMove={handleMove}
+      >
+        Clique (qualquer botão), gire o scroll ou mova o cursor aqui
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-md border border-border px-2 py-2">
+          <div className="text-xs text-tertiary">Último botão</div>
+          <div className="mt-0.5 text-sm font-medium text-primary">
+            {lastButton !== null ? (BUTTON_LABELS[lastButton] ?? `#${lastButton}`) : "—"}
+          </div>
+        </div>
+        <div className="rounded-md border border-border px-2 py-2">
+          <div className="text-xs text-tertiary">Scroll (ticks)</div>
+          <div className="mt-0.5 text-sm font-medium tabular-nums text-primary">{scrollTicks}</div>
+        </div>
+        <div className="rounded-md border border-border px-2 py-2">
+          <div className="text-xs text-tertiary">Taxa observada</div>
+          <div className="mt-0.5 text-sm font-medium tabular-nums text-primary">{observedHz ? `${observedHz} Hz` : "—"}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function DiagnosticsPage() {
   const { devices, loading, error, refresh } = useDeviceStore();
@@ -74,6 +146,10 @@ export function DiagnosticsPage() {
           </table>
         </div>
       )}
+
+      <div className="mx-6 mb-6">
+        <InputTestLab />
+      </div>
     </div>
   );
 }
