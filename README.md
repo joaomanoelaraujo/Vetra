@@ -10,12 +10,20 @@ aplicação — ver [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Estado do projeto
 
-Em desenvolvimento inicial (Fase 2–3 de 12, ver [ROADMAP.md](./ROADMAP.md)). O shell da
-aplicação (janela customizada, sidebar, navegação, paleta de comandos, temas) está
-funcional. A comunicação HID com o X11 tem seu protocolo implementado e testado
-isoladamente a partir de documentação de terceiros, mas **ainda não foi validada contra
-hardware real** — ver [HARDWARE.md](./HARDWARE.md) para o que é fato e o que é
-documentação não verificada.
+A maior parte das 12 fases planejadas está implementada e, em boa medida, validada
+contra um Attack Shark X11 real — não apenas documentação de terceiros. Isso inclui
+leitura ao vivo de bateria (com histórico local, autonomia estimada e limites
+configuráveis), escrita de polling rate e DPI com confirmação por ACK do firmware,
+perfis locais com alternância automática por aplicativo, um ícone de bandeja que
+renderiza a porcentagem de bateria como dígitos, e uma camada nativa de Raw Input para
+estatísticas de uso que funciona com a janela principal fechada.
+
+**O que ainda falta, de forma honesta:** botões, macros e iluminação (Fase 8) seguem
+bloqueados — não existe protocolo documentado, e avançar exige uma sessão de captura
+passiva de tráfego USB contra o software oficial, que ainda não aconteceu. Ver
+[ROADMAP.md](./ROADMAP.md) para o status fase a fase, usando uma taxonomia específica
+(concluído e validado / implementado sem validação física / parcialmente implementado /
+experimental / bloqueado tecnicamente / não iniciado) em vez de um "feito" genérico.
 
 ## Desenvolvimento
 
@@ -31,8 +39,15 @@ npm run tauri dev
 Testes:
 
 ```bash
-npm run build          # type-check (tsc) + build de produção do frontend
-cd src-tauri && cargo test   # testes automatizados do protocolo/parsers (ver TESTING.md)
+npm run build                         # type-check (tsc) + build de produção do frontend
+cd src-tauri && cargo test --lib --release   # ver TESTING.md: o --release é necessário
+                                              # neste toolchain MinGW, não opcional
+```
+
+Instalador de distribuição:
+
+```bash
+npm run tauri build   # gera MSI/NSIS em src-tauri/target/release/bundle/
 ```
 
 ## Documentação

@@ -76,8 +76,8 @@ binário real do app (`vetra.exe`, testado abrindo-o diretamente) nem `hid_probe
 não depende de `vetra_lib`). Tudo aponta para uma interação entre o bug de merge de
 manifesto do `windres`/binutils já documentado em ARCHITECTURE.md e a compilação em modo
 debug especificamente para binários secundários (testes, exemplos) que linkam a lib —
-não um bug de lógica: `cargo test --lib --release` roda os mesmos 23 testes e passa
-limpo. Se outra máquina tiver o toolchain MSVC (ver ARCHITECTURE.md), isso
+não um bug de lógica: `cargo test --lib --release` roda os mesmos testes (hoje 48) e
+passa limpo. Se outra máquina tiver o toolchain MSVC (ver ARCHITECTURE.md), isso
 provavelmente não se aplica — vale checar `cargo test --lib` simples lá primeiro.
 
 ### Automatizado (frontend)
@@ -202,8 +202,6 @@ Duas camadas distintas, cada uma com seu próprio status:
   `commands::set_dpi_stage` → `AttackSharkX11Driver::set_dpi_stage` ponta a ponta contra
   hardware (esse caminho só tem cobertura automatizada com um driver real plugado, que
   os testes de unidade não exercitam).
-- Testar fisicamente desconectar/reconectar o dispositivo para validar
-  resultado documentado aqui e em HARDWARE.md — incluindo falhas).
 - Testar fisicamente desconectar/reconectar o dispositivo para validar
   `DeviceManager::scan_and_maintain` e `AttackSharkX11Driver::is_alive` de ponta a
   ponta — hoje só foi revisado por código, não exercido com um desplugue real.
