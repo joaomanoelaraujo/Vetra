@@ -1,0 +1,8 @@
+# Build artifacts are written outside the project's OneDrive path on purpose:
+# the path segment "OneDrive - Loft Construtora" contains a bare " - " that
+# breaks `windres`'s internal command-line preprocessing when resource.rc's
+# generated path runs through it (GNU binutils bug, not a Vetra bug — see
+# ARCHITECTURE.md "Ambiente de build no Windows"). Keep this if the project
+# ever moves to another path containing spaces/hyphens.
+[build]
+target-dir = "C:/devtools/build/vetra-target"
