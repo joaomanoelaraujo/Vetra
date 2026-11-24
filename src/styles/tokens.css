@@ -1,0 +1,151 @@
+/*
+ * Vetra design tokens.
+ * Semantic CSS custom properties, redefined per theme, then exposed to
+ * Tailwind utilities via @theme so `bg-surface`, `text-secondary`, etc.
+ * resolve to the active theme automatically. See DESIGN.md for rationale.
+ */
+
+:root {
+  --color-bg: #1e1f23;
+  --color-sidebar: #202125;
+  --color-surface: #26272b;
+  --color-surface-hover: #303136;
+  --color-surface-active: #34353a;
+  --color-border: #34353a;
+  --color-border-strong: #3d3e44;
+
+  --color-primary: #edeef0;
+  --color-secondary: #92949d;
+  --color-tertiary: #6b6d76;
+  --color-on-accent: #ffffff;
+
+  --color-accent: #8585e8;
+  --color-accent-hover: #9797ec;
+  --color-accent-muted: rgba(133, 133, 232, 0.14);
+
+  --color-success: #63be91;
+  --color-success-muted: rgba(99, 190, 145, 0.14);
+  --color-danger: #e16c70;
+  --color-danger-muted: rgba(225, 108, 112, 0.14);
+  --color-warning: #d9a441;
+  --color-warning-muted: rgba(217, 164, 65, 0.14);
+
+  --shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.28), 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-overlay: 0 8px 32px rgba(0, 0, 0, 0.36), 0 2px 6px rgba(0, 0, 0, 0.24);
+}
+
+:root[data-theme="light"] {
+  --color-bg: #ffffff;
+  --color-sidebar: #f7f7f8;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f0f0f2;
+  --color-surface-active: #e7e7ea;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d6d6da;
+
+  --color-primary: #1c1c1f;
+  --color-secondary: #6b6d76;
+  --color-tertiary: #8c8e96;
+  --color-on-accent: #ffffff;
+
+  --color-accent: #5b56d8;
+  --color-accent-hover: #4c47c9;
+  --color-accent-muted: rgba(91, 86, 216, 0.1);
+
+  --color-success: #1a8f61;
+  --color-success-muted: rgba(26, 143, 97, 0.1);
+  --color-danger: #c8383f;
+  --color-danger-muted: rgba(200, 56, 63, 0.1);
+  --color-warning: #a06400;
+  --color-warning-muted: rgba(160, 100, 0, 0.1);
+
+  --shadow-elevated: 0 4px 16px rgba(20, 20, 30, 0.1), 0 1px 2px rgba(20, 20, 30, 0.06);
+  --shadow-overlay: 0 8px 32px rgba(20, 20, 30, 0.14), 0 2px 6px rgba(20, 20, 30, 0.08);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --color-bg: #ffffff;
+    --color-sidebar: #f7f7f8;
+    --color-surface: #ffffff;
+    --color-surface-hover: #f0f0f2;
+    --color-surface-active: #e7e7ea;
+    --color-border: #e4e4e7;
+    --color-border-strong: #d6d6da;
+
+    --color-primary: #1c1c1f;
+    --color-secondary: #6b6d76;
+    --color-tertiary: #8c8e96;
+    --color-on-accent: #ffffff;
+
+    --color-accent: #5b56d8;
+    --color-accent-hover: #4c47c9;
+    --color-accent-muted: rgba(91, 86, 216, 0.1);
+
+    --color-success: #1a8f61;
+    --color-success-muted: rgba(26, 143, 97, 0.1);
+    --color-danger: #c8383f;
+    --color-danger-muted: rgba(200, 56, 63, 0.1);
+    --color-warning: #a06400;
+    --color-warning-muted: rgba(160, 100, 0, 0.1);
+
+    --shadow-elevated: 0 4px 16px rgba(20, 20, 30, 0.1), 0 1px 2px rgba(20, 20, 30, 0.06);
+    --shadow-overlay: 0 8px 32px rgba(20, 20, 30, 0.14), 0 2px 6px rgba(20, 20, 30, 0.08);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-sidebar: var(--color-sidebar);
+  --color-surface: var(--color-surface);
+  --color-surface-hover: var(--color-surface-hover);
+  --color-surface-active: var(--color-surface-active);
+  --color-border: var(--color-border);
+  --color-border-strong: var(--color-border-strong);
+
+  --color-primary: var(--color-primary);
+  --color-secondary: var(--color-secondary);
+  --color-tertiary: var(--color-tertiary);
+  --color-on-accent: var(--color-on-accent);
+
+  --color-accent: var(--color-accent);
+  --color-accent-hover: var(--color-accent-hover);
+  --color-accent-muted: var(--color-accent-muted);
+
+  --color-success: var(--color-success);
+  --color-success-muted: var(--color-success-muted);
+  --color-danger: var(--color-danger);
+  --color-danger-muted: var(--color-danger-muted);
+  --color-warning: var(--color-warning);
+  --color-warning-muted: var(--color-warning-muted);
+
+  --font-sans: "InterVariable", "Inter", system-ui, sans-serif;
+
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-base: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.25rem;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+
+  --spacing: 4px;
+
+  --animate-fade-in: fade-in 140ms ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
