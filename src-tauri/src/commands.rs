@@ -185,6 +185,41 @@ pub fn get_foreground_executable() -> Option<String> {
     crate::automation::foreground_executable()
 }
 
+/// Current Raw Input counters — see `raw_input.rs`. Always returns a
+/// (possibly all-zero) snapshot; `running` tells the UI whether the
+/// listener is actually registered right now.
+#[tauri::command]
+pub fn get_raw_input_snapshot(state: State<AppState>) -> Result<crate::raw_input::RawInputSnapshot, String> {
+    let running = state.raw_input.lock().map_err(|e| e.to_string())?.is_some();
+    Ok(crate::raw_input::snapshot(running))
+}
+
+#[tauri::command]
+pub fn set_raw_input_enabled(app: AppHandle, state: State<AppState>, enabled: bool) -> Result<(), String> {
+    let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
+    settings.raw_input_enabled = enabled;
+    crate::settings::save(&app, &settings)?;
+    drop(settings);
+
+    let mut handle = state.raw_input.lock().map_err(|e| e.to_string())?;
+    if enabled && handle.is_none() {
+        *handle = crate::raw_input::start();
+        if handle.is_none() {
+            return Err("não foi possível registrar o listener de Raw Input (ver logs)".into());
+        }
+    } else if !enabled {
+        if let Some(h) = handle.take() {
+            h.stop();
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn reset_raw_input_stats() {
+    crate::raw_input::reset();
+}
+
 #[tauri::command]
 pub fn set_widget_enabled(app: AppHandle, state: State<AppState>, enabled: bool) -> Result<(), String> {
     let mut settings = state.settings.lock().map_err(|e| e.to_string())?;
