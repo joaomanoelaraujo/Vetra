@@ -1,6 +1,6 @@
 import { Mouse } from "lucide-react";
 
-import type { DeviceInfo } from "../../lib/types";
+import { formatBatteryLevel, type DeviceInfo, type DeviceState } from "../../lib/types";
 
 const CONNECTION_LABEL: Record<DeviceInfo["connection"], string> = {
   usb: "USB",
@@ -9,7 +9,10 @@ const CONNECTION_LABEL: Record<DeviceInfo["connection"], string> = {
   unknown: "—",
 };
 
-export function DeviceStatus({ device }: { device: DeviceInfo | null }) {
+export function DeviceStatus({ device, liveState }: { device: DeviceInfo | null; liveState: DeviceState | null }) {
+  const batteryLabel =
+    liveState && liveState.identity.kind !== "mismatch" ? formatBatteryLevel(liveState.battery) : "bateria indisponível";
+
   return (
     <div className="flex items-center gap-2.5 border-t border-border px-3 py-2.5">
       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-surface text-secondary">
@@ -20,7 +23,7 @@ export function DeviceStatus({ device }: { device: DeviceInfo | null }) {
           {device ? device.displayName : "Nenhum dispositivo"}
         </div>
         <div className="truncate text-xs text-tertiary">
-          {device ? `${CONNECTION_LABEL[device.connection]} · bateria indisponível` : "Desconectado"}
+          {device ? `${CONNECTION_LABEL[device.connection]} · ${batteryLabel}` : "Desconectado"}
         </div>
       </div>
       <span

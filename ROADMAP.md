@@ -13,16 +13,22 @@ documentados em HARDWARE.md, com fontes verificadas (não apenas citadas de mem�
 (title bar, sidebar, roteamento, paleta de comandos, temas claro/escuro/automático).
 
 ## Fase 3 — Identificação e comunicação com o X11
-**Parcial.** Enumeração HID real e reconhecimento de VID:PID: feito e testado contra
-hardware (um receptor 2.4GHz compatível está conectado na máquina de desenvolvimento).
-Parser de eventos e construtores de comando: feitos, testados só contra os exemplos
-documentados pela fonte. **Faltando:** abrir uma conexão HID viva, ler eventos de
-verdade, escrever um comando de verdade no dispositivo.
+**Feito e validado em hardware real.** Enumeração HID, identificação exata das
+coleções Events/Commands via `hid_probe`, abertura de uma conexão HID viva, leitura
+contínua em background e confirmação de identidade por Device ID (`0x55`) estão todos
+funcionando contra um X11 real — ver HARDWARE.md. Reconexão automática
+(`DeviceManager::scan_and_maintain`, thread de monitoramento independente da UI) está
+implementada mas não foi exercida com uma desconexão física real ainda (ver
+TESTING.md). **Faltando:** leitura de DPI/perfis via protocolo `0xA0`.
 
 ## Fase 4 — Monitoramento de bateria
-**Não iniciado** além do parser de eventos (Fase 3). Falta: leitura contínua em
-background, persistência de histórico, cálculo de autonomia só quando houver dados
-suficientes, notificações de limite.
+**Parcial, com leitura ao vivo validada em hardware.** Leitura contínua de
+bateria/carregamento em background: feito e confirmado real (Energia mostra o valor
+reportado pelo próprio mouse, atualizado a cada poucos segundos). Notificação de
+bateria baixa (abaixo de 20%) e crítica (abaixo de 10%): implementada na UI (banners na
+página Energia), mas sem notificação nativa do Windows ainda. **Faltando:** persistência
+de histórico, consumo médio, autonomia estimada, registro de última carga completa,
+notificação nativa do Windows, limites personalizáveis.
 
 ## Fase 5 — Integração com a barra de tarefas
 **Não iniciado.** Vai exigir decidir entre API nativa de bandeja (confiável, mas sem
@@ -35,7 +41,11 @@ ao lado dos ícones do sistema será feita, porque a API do Windows não garante
 as páginas precisavam existir para validar o design system).
 
 ## Fase 7 — Configurações de desempenho
-**Não iniciado.** Protocolo de DPI/polling já implementado (Fase 3); falta ligar à UI.
+**Parcial, com a primeira escrita validada em hardware real.** Polling rate: controle
+completo na página Desempenho, com escrita real + confirmação por ACK do firmware
+testada contra o X11 conectado (125/250/500/1000Hz — ver HARDWARE.md). **Faltando:**
+DPI (protocolo de escrita já implementado e testado automaticamente, falta ligar à UI e
+testar contra hardware), debounce, lift-off distance, configurações de suspensão.
 
 ## Fase 8 — Botões, macros e iluminação
 **Não iniciado.**

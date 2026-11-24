@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { activeDevice, useDeviceStore } from "../../store/deviceStore";
-import { formatVidPid } from "../../lib/types";
+import { formatBatteryLevel, formatChargingState, formatVidPid } from "../../lib/types";
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
@@ -17,7 +17,16 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 
 export function OverviewPage() {
   const devices = useDeviceStore((s) => s.devices);
+  const liveState = useDeviceStore((s) => s.liveState);
   const device = activeDevice(devices);
+
+  const identity = liveState?.identity.kind ?? "unconfirmed";
+  const badge =
+    identity === "confirmed"
+      ? { label: "X11 confirmado", cls: "bg-success-muted text-success" }
+      : identity === "mismatch"
+        ? { label: "Não é um X11", cls: "bg-danger-muted text-danger" }
+        : { label: "Identidade não confirmada", cls: "bg-warning-muted text-warning" };
 
   return (
     <div>
@@ -43,22 +52,34 @@ export function OverviewPage() {
               <div className="truncate text-md font-medium text-primary">{device.displayName}</div>
               <div className="text-xs text-tertiary">{formatVidPid(device)}</div>
             </div>
-            <span className="rounded-full bg-warning-muted px-2 py-0.5 text-xs font-medium text-warning">
-              Suporte experimental
-            </span>
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.cls}`}>{badge.label}</span>
           </div>
 
           <div className="mt-4 rounded-lg border border-border bg-surface">
             <InfoRow label="Conexão" value={device.connection === "usb" ? "USB" : "Receptor 2.4GHz"} />
             <InfoRow label="DPI atual" value="Indisponível nesta versão" />
-            <InfoRow label="Polling rate" value="Indisponível nesta versão" />
-            <InfoRow label="Perfil ativo" value="Indisponível nesta versão" />
-            <InfoRow label="Bateria" value="Indisponível nesta versão" />
+            <InfoRow
+              label="Polling rate"
+              value={liveState?.pollingRateHz ? `${liveState.pollingRateHz} Hz` : "Indisponível nesta versão"}
+            />
+            <InfoRow label="Perfil ativo" value={liveState?.activeProfile ?? "Indisponível nesta versão"} />
+            <InfoRow
+              label="Bateria"
+              value={liveState ? formatBatteryLevel(liveState.battery) : "Aguardando leitura..."}
+            />
+            <InfoRow
+              label="Carregamento"
+              value={liveState ? formatChargingState(liveState.charging) : "Aguardando leitura..."}
+            />
           </div>
 
           <p className="mt-4 text-xs text-tertiary">
-            O protocolo deste dispositivo foi implementado a partir de documentação de terceiros e ainda não foi
-            validado em hardware real. Leitura de estado ao vivo chega em uma fase posterior — veja{" "}
+            Bateria e carregamento vêm de relatórios reais enviados pelo próprio mouse (canal Events do HID), lidos
+            continuamente em segundo plano. DPI ainda não tem leitura implementada — veja{" "}
+            <Link to="/desempenho" className="text-accent hover:underline">
+              Desempenho
+            </Link>{" "}
+            para a configuração de polling rate, ou{" "}
             <Link to="/diagnostico" className="text-accent hover:underline">
               Diagnóstico
             </Link>{" "}

@@ -38,3 +38,49 @@ export function formatVidPid(d: Pick<DeviceInfo, "vendorId" | "productId">): str
   const hex = (n: number) => n.toString(16).padStart(4, "0").toUpperCase();
   return `${hex(d.vendorId)}:${hex(d.productId)}`;
 }
+
+export type BatteryLevel =
+  | { kind: "percentage"; value: number }
+  | { kind: "discrete"; value: { step: number; ofSteps: number } }
+  | { kind: "unknown" };
+
+export type ChargingState = "charging" | "notCharging" | "unknown";
+
+/// Mirrors the Rust `DeviceIdentity` enum — see HARDWARE.md for why VID/PID
+/// alone cannot confirm a connected unit is actually an X11.
+export type DeviceIdentity =
+  | { kind: "unconfirmed" }
+  | { kind: "confirmed" }
+  | { kind: "mismatch"; deviceId: number };
+
+export interface DeviceState {
+  info: DeviceInfo;
+  identity: DeviceIdentity;
+  battery: BatteryLevel;
+  charging: ChargingState;
+  activeDpi: number | null;
+  activeProfile: string | null;
+  pollingRateHz: number | null;
+}
+
+export function formatBatteryLevel(b: BatteryLevel): string {
+  switch (b.kind) {
+    case "percentage":
+      return `${b.value}%`;
+    case "discrete":
+      return `${b.value.step}/${b.value.ofSteps}`;
+    case "unknown":
+      return "Desconhecida";
+  }
+}
+
+export function formatChargingState(c: ChargingState): string {
+  switch (c) {
+    case "charging":
+      return "Carregando";
+    case "notCharging":
+      return "Não carregando";
+    case "unknown":
+      return "Desconhecido";
+  }
+}

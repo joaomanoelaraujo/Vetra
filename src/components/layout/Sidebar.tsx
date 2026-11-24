@@ -69,11 +69,19 @@ const SECTIONS: NavSection[] = [
 
 export function Sidebar() {
   const devices = useDeviceStore((s) => s.devices);
+  const liveState = useDeviceStore((s) => s.liveState);
   const refresh = useDeviceStore((s) => s.refresh);
+  const refreshLiveState = useDeviceStore((s) => s.refreshLiveState);
 
   useEffect(() => {
     refresh();
-  }, [refresh]);
+    refreshLiveState();
+    // The backend pushes "device-state-changed" on every parsed event, so
+    // this is only a safety net for the initial snapshot and for picking up
+    // a reconnect the push channel missed — not the primary update path.
+    const interval = setInterval(refresh, 4000);
+    return () => clearInterval(interval);
+  }, [refresh, refreshLiveState]);
 
   const device = activeDevice(devices);
 
@@ -107,7 +115,7 @@ export function Sidebar() {
           </div>
         ))}
       </div>
-      <DeviceStatus device={device} />
+      <DeviceStatus device={device} liveState={liveState} />
     </nav>
   );
 }
