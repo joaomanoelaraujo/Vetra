@@ -28,6 +28,7 @@ use crate::device::{
 use crate::hid::HidError;
 
 pub use events::DeviceEvent;
+pub use protocol::{encode_dpi, polling_rate_to_byte, NUM_DPI_STAGES};
 
 /// HID usage pages of the two Interface-2 collections this driver talks to
 /// (see `docs/interfaces.md` of the source listed in `protocol.rs`). Cross-
@@ -99,6 +100,11 @@ struct SharedState {
     battery: BatteryLevel,
     charging: ChargingState,
     active_profile: Option<u8>,
+    /// Only ever set by a successful `set_dpi_stage` call in *this* running
+    /// session — the X11's read-authorization protocol (`0xA0`) isn't
+    /// implemented, so a freshly connected device reports `None` here even
+    /// if its last-written DPI is actually something else.
+    active_dpi: Option<u32>,
     polling_rate_hz: Option<u16>,
     /// Bumped on every `CommandAck` event; lets a writer notice a *new* ack
     /// arrived after it sent a command, instead of reading a stale one.
@@ -287,7 +293,7 @@ fn snapshot_state(info: &DeviceInfo, state: &SharedState) -> DeviceState {
         identity: state.identity,
         battery: state.battery,
         charging: state.charging,
-        active_dpi: None,
+        active_dpi: state.active_dpi,
         active_profile: state.active_profile.map(|p| format!("Perfil {}", p + 1)),
         polling_rate_hz: state.polling_rate_hz,
     }
@@ -320,6 +326,23 @@ impl DeviceDriver for AttackSharkX11Driver {
         self.send_and_await_ack(device, &report, protocol::REPORT_ID_POLLING_RATE, Duration::from_millis(1500))?;
         println!("[attack-shark-x11] polling rate confirmado pelo dispositivo: {hz}Hz");
         self.shared.lock().expect("state mutex poisoned").polling_rate_hz = Some(hz);
+        Ok(())
+    }
+
+    /// Writes a single active DPI stage. This build only ever configures one
+    /// stage at a time (a full 8-stage profile editor is future work — see
+    /// ROADMAP.md Fase 9), with a fixed white indicator color and angle
+    /// snapping left off, matching the simplest valid report the firmware
+    /// accepts per `build_dpi_report`'s documented defaults.
+    fn set_dpi_stage(&mut self, stage: u8, dpi: u32) -> Result<(), HidError> {
+        println!("[attack-shark-x11] set_dpi_stage({stage}, {dpi}) chamado");
+        let wireless = matches!(self.info.connection, ConnectionType::Wireless24Ghz);
+        let report = build_dpi_report(&[dpi], stage, &[(255, 255, 255)], false, wireless)?;
+        let device = self.require_confirmed_and_writable()?;
+        println!("[attack-shark-x11] enviando relatório de DPI: {report:02x?}");
+        self.send_and_await_ack(device, &report, protocol::REPORT_ID_DPI, Duration::from_millis(1500))?;
+        println!("[attack-shark-x11] DPI confirmado pelo dispositivo: {dpi}");
+        self.shared.lock().expect("state mutex poisoned").active_dpi = Some(dpi);
         Ok(())
     }
 }
