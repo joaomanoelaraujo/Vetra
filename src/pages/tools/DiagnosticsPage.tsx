@@ -1,10 +1,12 @@
 import { RefreshCw, Stethoscope } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { EmptyState } from "../../components/ui/EmptyState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { formatVidPid } from "../../lib/types";
 import { useDeviceStore } from "../../store/deviceStore";
+import { useStatisticsStore } from "../../store/statisticsStore";
 
 const BUTTON_LABELS: Record<number, string> = {
   0: "Esquerdo",
@@ -70,9 +72,49 @@ function InputTestLab() {
           <div className="mt-0.5 text-sm font-medium tabular-nums text-primary">{scrollTicks}</div>
         </div>
         <div className="rounded-md border border-border px-2 py-2">
-          <div className="text-xs text-tertiary">Taxa observada</div>
+          <div className="text-xs text-tertiary">Taxa observada (WebView)</div>
           <div className="mt-0.5 text-sm font-medium tabular-nums text-primary">{observedHz ? `${observedHz} Hz` : "—"}</div>
         </div>
+      </div>
+      <p className="mt-3 text-xs text-tertiary">
+        Isto mede eventos de ponteiro do WebView, não uma captura USB — sub-reporta frequências altas por causa do
+        coalescing de eventos do SO. Para uma contagem real via Windows Raw Input, específica ao Attack Shark X11 e
+        que funciona mesmo com esta janela fechada, ative em{" "}
+        <Link to="/estatisticas" className="text-accent hover:underline">
+          Estatísticas → Contagem do sistema
+        </Link>
+        .
+      </p>
+    </div>
+  );
+}
+
+/** Raw Input observed report rate — reads the same backend snapshot the
+ * Estatísticas page toggles on, if it's already enabled, so this page
+ * doesn't need its own duplicate on/off switch. */
+function RawInputRateCard() {
+  const { rawInputEnabled, rawInputSnapshot, refreshRawInputEnabled, refreshRawInputSnapshot } = useStatisticsStore();
+
+  useEffect(() => {
+    refreshRawInputEnabled();
+  }, [refreshRawInputEnabled]);
+
+  useEffect(() => {
+    if (!rawInputEnabled) return;
+    refreshRawInputSnapshot();
+    const interval = setInterval(refreshRawInputSnapshot, 1000);
+    return () => clearInterval(interval);
+  }, [rawInputEnabled, refreshRawInputSnapshot]);
+
+  if (!rawInputEnabled) return null;
+
+  return (
+    <div className="mt-4 rounded-lg border border-border bg-surface px-5 py-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-medium text-primary">Taxa de relatório observada (Raw Input, específica ao X11)</span>
+        <span className="tabular-nums text-sm font-medium text-primary">
+          {rawInputSnapshot?.observedHz ? `${rawInputSnapshot.observedHz.toFixed(0)} Hz` : "—"}
+        </span>
       </div>
     </div>
   );
@@ -149,6 +191,7 @@ export function DiagnosticsPage() {
 
       <div className="mx-6 mb-6">
         <InputTestLab />
+        <RawInputRateCard />
       </div>
     </div>
   );

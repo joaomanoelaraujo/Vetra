@@ -123,6 +123,14 @@ export function formatAutonomyHours(hours: number): string {
   return `${hours.toFixed(1)} h`;
 }
 
+export interface RawInputSnapshot {
+  clicksByButton: [number, number, number, number, number]; // left, middle, right, back, forward
+  scrollTicks: number;
+  distancePx: number;
+  observedHz: number | null;
+  running: boolean;
+}
+
 export interface Profile {
   id: string;
   name: string;
