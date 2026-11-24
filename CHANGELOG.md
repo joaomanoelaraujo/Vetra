@@ -3,6 +3,15 @@
 Formato livre por enquanto (sem versões publicadas ainda). Entradas em ordem
 cronológica inversa.
 
+## 2026-11-24 — Auditoria visual (Fase 7)
+
+Revisão de código de todas as páginas (sem captura de tela — nenhuma ferramenta de
+automação de GUI disponível nesta sessão), achou e corrigiu 4 problemas reais: dados
+obsoletos hardcoded no flyout (autonomia/DPI), limites de bateria hardcoded na página
+Energia ignorando a configuração do usuário, um switch "Iniciar minimizado" que não
+fazia nada quando clicado (virou funcionalidade real), e um buraco de navegação por
+teclado na paleta de comandos (Tab perdia o destaque visual do item selecionado).
+
 ## 2026-11-24 — Raw Input nativo para estatísticas, correção de fechar-para-bandeja
 
 - **Raw Input (Fase 10):** `raw_input.rs`, camada nativa Windows (não um hook global
