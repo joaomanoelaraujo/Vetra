@@ -26,6 +26,24 @@ futura atualização automática entregando um binário adulterado.
 - **Sem telemetria por padrão, funciona offline.** Nenhuma chamada de rede é feita pela
   aplicação em tempo de execução (fontes de pesquisa como as listadas em HARDWARE.md
   foram consultadas durante o desenvolvimento, nunca pela aplicação em si).
+- **Persistência local é só isso — local.** Histórico de bateria e configurações
+  (`battery_history.rs`, `settings.rs`) gravam apenas em `app_data_dir()`, nunca saem da
+  máquina, e não guardam nada sensível (percentuais de bateria, timestamps, dois
+  inteiros de limite). As estatísticas de uso opcionais (Fase 10) seguem o mesmo
+  princípio — desativadas por padrão, e mesmo ativas não escrevem em lugar nenhum fora
+  do perfil local do app.
+- **Detecção de app em primeiro plano usa o menor privilégio necessário.**
+  `automation.rs` abre o processo da janela em primeiro plano só com
+  `PROCESS_QUERY_LIMITED_INFORMATION` (não exige administrador, não dá acesso de
+  leitura/escrita de memória do processo alvo) e só para ler o caminho do executável —
+  nunca injeta, nunca lê memória, nunca envia mensagens para a janela. Roda apenas
+  quando o usuário liga a automação explicitamente (desligada por padrão).
+- **Entrada validada nos comandos que aceitam números do usuário.** Limites de bateria
+  são rejeitados fora de `1..=99` ou se o crítico não for estritamente menor que o fraco
+  (`AppSettings::with_thresholds`); o estágio de DPI é rejeitado se não existir na tabela
+  do dispositivo (`NUM_DPI_STAGES`); o próprio valor de DPI é rejeitado pelo encoder do
+  protocolo se não for um múltiplo de 50 dentro da faixa suportada — nenhum desses
+  comandos encaminha um número não validado direto para um relatório HID.
 
 ## Ainda não implementado (Fase 11)
 

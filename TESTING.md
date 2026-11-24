@@ -16,7 +16,8 @@ deve dizer qual delas se aplica:
 
 ### Automatizado (Rust)
 
-`cd src-tauri && cargo test` — 11 testes:
+`cd src-tauri && cargo test --lib --release` — 28 testes (ver nota sobre `--release`
+logo abaixo):
 
 - `drivers::attack_shark_x11::events::tests` (5): parser de eventos
   (bateria/carregamento, confirmação de comando, troca de perfil, e um caso de Device ID
@@ -27,10 +28,41 @@ deve dizer qual delas se aplica:
   importante da lista — `dpi_checksum` contra o payload de 47 bytes do relatório padrão
   documentado em `dpi-protocol.md`, confirmando byte a byte que a transcrição da tabela
   `DPI_TABLE` neste repositório bate com a fonte.
+- `settings::tests` (4): limites de bateria padrão, rejeição de limites fora de
+  `1..=99`, rejeição de limite crítico maior ou igual ao limite de bateria fraca,
+  aceitação de limites válidos.
+- `battery_history::tests` (8): nenhuma estimativa de autonomia sem histórico ou com
+  uma única amostra, cálculo de taxa de descarga e autonomia a partir de uma janela
+  limpa de descarga, uma amostra "carregando" interrompendo a janela usada na
+  estimativa, nenhuma estimativa enquanto carregando, atualização do timestamp de
+  última carga completa a cada observação ≥99%, deduplicação de amostras e o limite de
+  retenção (`MAX_SAMPLES`).
+- `profiles::tests` (5): rejeição de nome vazio, rejeição de DPI/polling rate fora dos
+  valores válidos, CRUD completo (criar/listar/editar/excluir), busca case-insensitive
+  por executável vinculado, e falha ao editar um perfil inexistente.
 
 **Não** coberto: os construtores de relatório completos (`build_dpi_report`,
 `build_polling_rate_report`) contra o exemplo de 52 bytes documentado — os testes acima
-validam as peças (checksum, encode_dpi) isoladamente, não a montagem final byte a byte.
+validam as peças (checksum, encode_dpi) isoladamente, não a montagem final byte a byte
+(essa montagem final, porém, **foi** validada contra hardware real — ver HARDWARE.md).
+
+#### Por que `--release` e não só `cargo test --lib`
+
+Neste ambiente (toolchain MinGW/GNU, ver ARCHITECTURE.md "Ambiente de build no
+Windows"), o binário de teste em modo debug falha ao iniciar com
+`STATUS_ENTRYPOINT_NOT_FOUND` assim que código suficiente é compilado nele — confirmado
+por bissecção nesta sessão: o problema não existia com 15 testes (eventos + protocolo +
+`settings`), apareceu ao adicionar o módulo `battery_history` (aritmética de ponto
+flutuante), é determinístico (reproduzido em um `CARGO_TARGET_DIR` totalmente limpo, não
+é cache corrompido), afeta igualmente um `example` novo que dependa da lib (`dpi_probe`
+original, descartado por isso — ver seu comentário de módulo), mas **não** afeta o
+binário real do app (`vetra.exe`, testado abrindo-o diretamente) nem `hid_probe.rs` (que
+não depende de `vetra_lib`). Tudo aponta para uma interação entre o bug de merge de
+manifesto do `windres`/binutils já documentado em ARCHITECTURE.md e a compilação em modo
+debug especificamente para binários secundários (testes, exemplos) que linkam a lib —
+não um bug de lógica: `cargo test --lib --release` roda os mesmos 23 testes e passa
+limpo. Se outra máquina tiver o toolchain MSVC (ver ARCHITECTURE.md), isso
+provavelmente não se aplica — vale checar `cargo test --lib` simples lá primeiro.
 
 ### Automatizado (frontend)
 
@@ -53,21 +85,103 @@ HARDWARE.md ("Estado real observado nesta máquina"):
 - **Escrita de polling rate com confirmação** — comando `06 09 01 02 fd 00 00 00 00`
   (500Hz) enviado pela coleção Commands; dispositivo respondeu com ACK de sucesso
   (`03 55 50 00 06`) pela coleção Events; UI atualizada em menos de 1 segundo.
+- **Escrita de DPI com confirmação** — relatório de 52 bytes para 800 DPI (estágio
+  único) enviado pela coleção Commands; dispositivo respondeu com ACK de sucesso
+  (`03 55 50 00 04`) pela coleção Events — ver HARDWARE.md para os bytes completos.
+  Validado via `examples/dpi_probe.rs`, não pela UI do app diretamente nesta sessão.
 
-**Não** testado contra hardware real ainda: escrita de DPI (`build_dpi_report`),
-qualquer leitura via o protocolo de autorização `0xA0`, reconexão após desconexão
-física real (só a detecção de erro de leitura foi exercida indiretamente), e
-comportamento quando um sibling não-X11 da família está conectado (a lógica de
-`DeviceIdentity::Mismatch` existe mas nunca viu um dispositivo real que a acione).
+**Não** testado contra hardware real ainda: qualquer leitura via o protocolo de
+autorização `0xA0`, reconexão após desconexão física real (só a detecção de erro de
+leitura foi exercida indiretamente), e comportamento quando um sibling não-X11 da
+família está conectado (a lógica de `DeviceIdentity::Mismatch` existe mas nunca viu um
+dispositivo real que a acione).
+
+### Persistência local (histórico de bateria, limites configuráveis)
+
+Persistência local (`battery_history.rs`, `settings.rs`) é testada automaticamente
+(lógica de amostragem, dedução de janela de descarga, limites) e foi exercida de forma
+indireta contra dados reais: o app rodou conectado ao X11 real o suficiente para gravar
+amostras de bateria de verdade em `battery-history.json` (ver caminho via
+`tauri::path().app_data_dir()`) — mas **não** o suficiente para observar uma janela de
+descarga real (a bateria ficou a maior parte do tempo entre 70-100%, frequentemente
+carregando), então a UI de autonomia estimada ainda não foi vista preenchida com um
+valor real, só testada com dados sintéticos nos testes automatizados.
+
+### Integração com o Windows (ícone de bandeja, flyout, widget, notificações)
+
+`tray::setup_tray` roda durante `setup()` sem retornar erro, e o app inicializa
+normalmente com ele — evidência indireta de que o ícone foi registrado (uma falha ali
+propagaria via `?`). Testes automatizados novos (`tray::tests`, 4) cobrem: renderização
+sem pânico em toda a faixa 0-255%, que uma leitura conectada desenha dígitos, que
+desconectado desenha o glifo dimmed em vez de dígitos, e que a cor dos dígitos respeita
+os limites configurados pelo usuário — mas **nenhum teste automatizado olha os pixels
+resultantes** (seria frágil acoplar testes à arte exata); isso só a visão humana
+resolve.
+
+**Não confirmado visualmente, lista específica do que falta checar:**
+- Legibilidade real dos dígitos no tamanho em que o Windows de fato exibe o ícone
+  (tipicamente ~16px a 100% de escala — o ícone é gerado a 32px e o Windows reduz; dois
+  dígitos blocados devem sobreviver, três (100%) é o caso mais apertado).
+- Cor dos dígitos (verde/âmbar/vermelho) contra o fundo real da bandeja em tema claro e
+  escuro do Windows (o halo escuro foi projetado para isso, não testado ao vivo).
+- Ocultação automática durante um jogo em tela cheia de verdade (a chamada
+  `SHQueryUserNotificationState` está implementada e não lança erro em build, mas
+  nunca rodou com um jogo real em primeiro plano).
+- Comportamento com múltiplos monitores (o posicionamento do flyout/widget usa o
+  monitor atual do cursor/janela principal; nunca testado com um monitor secundário).
+- Recuperação após `explorer.exe` reiniciar: a tentativa anterior de resolver isso com
+  código próprio foi descartada depois de confirmar, lendo o código-fonte da
+  dependência `tray-icon` 0.25.1, que ela já trata `WM_TASKBARCREATED` sozinha — mas
+  isso nunca foi observado ao vivo (reiniciar o Explorer de propósito para testar não
+  foi feito, por ser um processo de outro software que este projeto evita encerrar).
+- Widget flutuante (`widget.rs`): nunca visto renderizado; a posição automática usa o
+  monitor principal, calculada mas não comparada visualmente contra o canto real da
+  bandeja.
+
+O flyout (clique no ícone) e as notificações nativas de bateria baixa/crítica/completa
+têm o mesmo status de antes: código revisado, não visto rodando.
+
+### Perfis e automação
+
+`profiles.rs` tem cobertura automatizada completa para CRUD/validação (ver acima).
+**Não testado contra o sistema real:** `automation::foreground_executable()`
+(`GetForegroundWindow`/`GetWindowThreadProcessId`/`QueryFullProcessImageNameW` via
+`windows-sys`) foi revisado por código e compila, mas a troca automática de perfil ao
+alternar de janela nunca foi exercida de ponta a ponta (precisa de dois processos reais
+rodando e alternância manual de foco para observar). Antes de confiar nisso em uso
+diário, alguém precisa criar um perfil vinculado a um executável real, ativar a
+automação e alternar para aquele app para confirmar que o DPI/polling rate muda.
+
+### Diagnóstico e estatísticas (laboratório de cliques/scroll, contadores de uso)
+
+Ambos implementados inteiramente no frontend, sem envolver o protocolo HID do X11 —
+isso é uma limitação deliberada, não um corte de canto escondido:
+
+- O "laboratório de cliques, scroll e taxa de eventos" (Diagnóstico) reage a eventos de
+  ponteiro padrão do WebView, não a uma captura USB bruta. A "taxa observada" é limitada
+  por como o SO/WebView agrupa eventos de ponteiro para renderização — ela sub-reporta
+  taxas acima de ~125-250Hz e não deve ser usada para validar o polling rate real do
+  dispositivo (isso já está validado separadamente, ver acima); serve como checagem
+  relativa, não absoluta.
+- Os contadores de Estatísticas (cliques, scroll, distância, tempo ativo) só contam
+  enquanto a janela do Vetra está em primeiro plano — não é um hook global de input do
+  Windows (isso exigiria `SetWindowsHookEx(WH_MOUSE_LL)` com uma thread de bomba de
+  mensagens dedicada, não implementado). A cópia da própria página já avisa disso; este
+  parágrafo é o registro técnico do porquê.
 
 ## O que falta antes de qualquer PR que mexa no driver do X11
 
 - Um teste de round-trip: construir um relatório completo com `build_dpi_report`, e
   confirmar que os 52 bytes batem exatamente com o exemplo documentado em
   `docs/protocols/dpi-protocol.md` da fonte (hoje só as peças — checksum, encode_dpi —
-  são testadas isoladamente, não a montagem final).
-- Testar a escrita de DPI contra hardware real antes de declará-la funcional (seguindo
-  o mesmo padrão usado para polling rate: oficial driver fechado, tracing ativado,
+  são testadas isoladamente, não a montagem final; a montagem final *foi* validada
+  manualmente contra hardware real, mas isso não substitui um teste automatizado fixo).
+- Validar a escrita de DPI a partir da própria UI do app (Desempenho), não só via
+  `examples/dpi_probe.rs` — o teste atual confirma o protocolo, não o caminho
+  `commands::set_dpi_stage` → `AttackSharkX11Driver::set_dpi_stage` ponta a ponta contra
+  hardware (esse caminho só tem cobertura automatizada com um driver real plugado, que
+  os testes de unidade não exercitam).
+- Testar fisicamente desconectar/reconectar o dispositivo para validar
   resultado documentado aqui e em HARDWARE.md — incluindo falhas).
 - Testar fisicamente desconectar/reconectar o dispositivo para validar
   `DeviceManager::scan_and_maintain` e `AttackSharkX11Driver::is_alive` de ponta a
