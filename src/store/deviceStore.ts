@@ -19,6 +19,7 @@ interface DeviceStoreState {
   refreshSettings: () => Promise<void>;
   updateBatteryThresholds: (low: number, critical: number) => Promise<void>;
   setWidgetEnabled: (enabled: boolean) => Promise<void>;
+  setStartMinimized: (enabled: boolean) => Promise<void>;
   refreshBatteryHistory: () => Promise<void>;
 }
 
@@ -73,6 +74,10 @@ export const useDeviceStore = create<DeviceStoreState>((set) => ({
   setWidgetEnabled: async (enabled: boolean) => {
     await invoke("set_widget_enabled", { enabled });
     set((s) => (s.settings ? { settings: { ...s.settings, widgetEnabled: enabled } } : s));
+  },
+  setStartMinimized: async (enabled: boolean) => {
+    await invoke("set_start_minimized", { enabled });
+    set((s) => (s.settings ? { settings: { ...s.settings, startMinimized: enabled } } : s));
   },
   refreshBatteryHistory: async () => {
     try {

@@ -171,12 +171,13 @@ pub fn run() {
 
             tray::setup_tray(&handle)?;
 
-            {
+            let start_minimized = {
                 let settings = crate::settings::load(&handle);
                 if settings.widget_enabled {
                     widget::show(&handle, settings.widget_offset_x, settings.widget_offset_y);
                 }
-            }
+                settings.start_minimized
+            };
 
             std::thread::Builder::new()
                 .name("device-monitor".to_string())
@@ -254,8 +255,10 @@ pub fn run() {
                 })
                 .expect("failed to spawn device monitor thread");
 
-            if let Some(window) = app.get_webview_window("main") {
-                window.show()?;
+            if !start_minimized {
+                if let Some(window) = app.get_webview_window("main") {
+                    window.show()?;
+                }
             }
             Ok(())
         })
@@ -281,6 +284,7 @@ pub fn run() {
             commands::get_raw_input_snapshot,
             commands::set_raw_input_enabled,
             commands::reset_raw_input_stats,
+            commands::set_start_minimized,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
