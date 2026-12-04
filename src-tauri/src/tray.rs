@@ -250,8 +250,14 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
+            // A left-click flyout panel used to live here. Removed per user
+            // report: it was unreliable/visually broken in practice ("bastante
+            // problemático") — never confirmed working visually in this
+            // session either (see TESTING.md history). Left-click now does
+            // the same thing the tray menu's "Abrir Vetra" does, matching the
+            // least surprising behavior for a tray icon with no popup.
             if let TrayIconEvent::Click { button: MouseButton::Left, .. } = event {
-                toggle_flyout(tray.app_handle());
+                show_main_window(tray.app_handle());
             }
         })
         .build(app)?;
@@ -264,58 +270,6 @@ fn show_main_window(app: &AppHandle) {
         let _ = w.show();
         let _ = w.set_focus();
     }
-}
-
-/// Shows (creating if needed) or hides the compact flyout window, matching
-/// the Windows 11 "click the tray icon to toggle a small panel" pattern.
-fn toggle_flyout(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("flyout") {
-        let visible = w.is_visible().unwrap_or(false);
-        if visible {
-            let _ = w.hide();
-        } else {
-            let _ = w.show();
-            let _ = w.set_focus();
-        }
-        return;
-    }
-
-    let builder = tauri::WebviewWindowBuilder::new(app, "flyout", tauri::WebviewUrl::App("index.html".into()))
-        .title("Vetra")
-        .inner_size(300.0, 360.0)
-        .resizable(false)
-        .decorations(false)
-        .shadow(true)
-        .skip_taskbar(true)
-        .always_on_top(true)
-        .visible(false);
-
-    if let Ok(window) = builder.build() {
-        position_flyout_near_cursor(&window);
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
-}
-
-fn position_flyout_near_cursor(window: &tauri::WebviewWindow) {
-    let Some(monitor) = window.current_monitor().ok().flatten() else {
-        return;
-    };
-    let screen = monitor.size();
-    let scale = monitor.scale_factor();
-    let Ok(win_size) = window.outer_size() else {
-        return;
-    };
-    // Windows taskbar is conventionally bottom-right; without a precise tray
-    // icon rect (not reliably available on this platform), anchor the
-    // flyout to the bottom-right corner, above the taskbar — the same
-    // fallback every tray-flyout app uses when it can't read the icon's
-    // exact screen position.
-    let margin = (12.0 * scale) as i32;
-    let taskbar_estimate = (48.0 * scale) as i32;
-    let x = (screen.width as i32 - win_size.width as i32 - margin).max(0);
-    let y = (screen.height as i32 - win_size.height as i32 - taskbar_estimate - margin).max(0);
-    let _ = window.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x, y }));
 }
 
 #[cfg(test)]
@@ -351,6 +305,63 @@ mod tests {
         // brittle and not worth the coupling to the exact art.
         assert_eq!(icon.width(), SIZE);
         assert_eq!(icon.height(), SIZE);
+    }
+
+    /// Not run by default (`#[ignore]`) — this writes PNGs to disk for a
+    /// human to look at, not an assertion. Run with
+    /// `cargo test --release tray::tests::dump_icon_previews -- --ignored`,
+    /// then open `target/tray-icon-preview/*_16.png` (the `_16` files
+    /// approximate the real ~16px taskbar size via downscale, letting you
+    /// judge digit/glyph legibility without reading pixels off the actual
+    /// live tray — see TESTING.md/ROADMAP.md Fase 5 for what this answered).
+    #[test]
+    #[ignore]
+    fn dump_icon_previews_for_manual_inspection() {
+        use image::imageops::{resize, FilterType};
+        use image::ImageBuffer;
+
+        let scenarios: &[(&str, TrayVisual)] = &[
+            ("connected_74pct", TrayVisual { connected: true, percentage: Some(74), charging: false, low_threshold: 20, critical_threshold: 10 }),
+            ("connected_100pct", TrayVisual { connected: true, percentage: Some(100), charging: false, low_threshold: 20, critical_threshold: 10 }),
+            ("connected_8pct_critical", TrayVisual { connected: true, percentage: Some(8), charging: false, low_threshold: 20, critical_threshold: 10 }),
+            ("connected_15pct_low_charging", TrayVisual { connected: true, percentage: Some(15), charging: true, low_threshold: 20, critical_threshold: 10 }),
+            ("connected_no_reading_yet", TrayVisual { connected: true, percentage: None, charging: false, low_threshold: 20, critical_threshold: 10 }),
+            ("disconnected", TrayVisual { connected: false, percentage: None, charging: false, low_threshold: 20, critical_threshold: 10 }),
+        ];
+
+        let out_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/tray-icon-preview");
+        std::fs::create_dir_all(&out_dir).unwrap();
+
+        for (name, visual) in scenarios {
+            let mut img = RgbaImage::from_pixel(SIZE, SIZE, TRANSPARENT);
+            if visual.connected {
+                if let Some(pct) = visual.percentage {
+                    let color = digit_color(pct, visual.low_threshold, visual.critical_threshold);
+                    draw_percentage(&mut img, pct, color);
+                } else {
+                    draw_mouse_glyph(&mut img, OUTLINE);
+                }
+            } else {
+                draw_mouse_glyph(&mut img, OUTLINE_DIM);
+            }
+            if visual.connected && visual.charging {
+                let pts: &[(i32, i32)] = &[(26, 22), (27, 22), (25, 26), (27, 26), (24, 31), (25, 27), (23, 27)];
+                for &(x, y) in pts {
+                    set_pixel(&mut img, x, y, SHADOW);
+                }
+                for &(x, y) in pts {
+                    set_pixel(&mut img, x - 1, y, BOLT);
+                }
+            }
+            img.save(out_dir.join(format!("{name}_32.png"))).unwrap();
+
+            // Windows renders a non-system tray icon around 16px square at
+            // 100% scaling — approximate that downscale here (Triangle ~=
+            // bilinear) to judge whether the digits still read, same
+            // question TESTING.md flags as unconfirmed.
+            let small: ImageBuffer<Rgba<u8>, Vec<u8>> = resize(&img, 16, 16, FilterType::Triangle);
+            small.save(out_dir.join(format!("{name}_16.png"))).unwrap();
+        }
     }
 
     #[test]

@@ -60,16 +60,22 @@ carregando, glifo de mouse (dimmed se desconectado) quando ainda não há leitur
 Ícone fica oculto automaticamente durante apps em tela cheia exclusiva
 (`SHQueryUserNotificationState`). Recuperação após reinício do Explorer já vem de
 graça da crate `tray-icon` (`WM_TASKBARCREATED`, confirmado lendo o código-fonte da
-dependência, não é código deste projeto). Menu de contexto, flyout (clique esquerdo) e
-autostart seguem como antes. **Bloqueado tecnicamente, não um corte de escopo:**
+dependência, não é código deste projeto). Menu de contexto e autostart seguem como
+antes. O flyout de clique esquerdo foi removido nesta sessão — relatado como pouco
+confiável na prática e nunca confirmado visualmente mesmo antes da remoção; clique
+esquerdo agora só chama o mesmo `show_main_window` do item "Abrir Vetra" do menu, sem
+caminho de código próprio. **Bloqueado tecnicamente, não um corte de escopo:**
 Windows não oferece a terceiros um slot de texto sempre visível ao lado do ícone (isso
 é exclusivo dos ícones nativos do sistema — Wi-Fi, volume, bateria); a alternativa
 implementada é o widget flutuante experimental (`widget.rs`, Configurações → Bandeja e
 widget), desativado por padrão, com posição automática ou manual (offset numérico), mas
 **sem persistência de posição arrastada** (corte de escopo deliberado — ver comentário
-do módulo). **Não confirmado visualmente ainda**: ninguém olhou a bandeja real depois
-desta reescrita — ver TESTING.md para o que falta validar (legibilidade dos dígitos no
-tamanho real de 16px, comportamento multi-monitor, ocultação em jogo real).
+do módulo). **Legibilidade do ícone a 16px agora checada** (teste de diagnóstico
+`tray::tests::dump_icon_previews_for_manual_inspection`, ver TESTING.md): 1-2 dígitos
+seguem legíveis, 3 dígitos (100%) colapsam numa mancha, e dois achados novos — o selo
+de carregamento e o glifo de mouse perdem definição a 16px. **Ainda não confirmado**:
+cor dos dígitos contra o fundo real da bandeja (claro/escuro), comportamento
+multi-monitor, ocultação em jogo real — ver TESTING.md.
 
 ## Fase 6 — Interface principal e navegação
 **Concluído e validado**, como parte da Fase 2 (as duas foram desenvolvidas juntas, dado que a sidebar e

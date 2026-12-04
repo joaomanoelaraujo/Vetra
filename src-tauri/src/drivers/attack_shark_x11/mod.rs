@@ -401,7 +401,17 @@ pub fn build_dpi_report(
     buf[1] = 0x38; // documented constant report-length field, independent of transport padding
     buf[2] = 0x01; // profile id (single-profile only in this build)
     buf[3] = if angle_snap { 0x01 } else { 0x00 }; // LOD nibble left at 0 (unsupported)
-    buf[4] = 0x00; // motion sync / ripple control: left disabled (unsupported / not configured)
+    // Bug fix (reported: sensor feels uniformly sluggish at *any* configured
+    // DPI after a write from this app): this byte was hardcoded to 0x00
+    // ("left disabled") on the theory that it's an unsupported
+    // motion-sync/ripple-control flag. The documented default-report
+    // example this driver's own tests are built from
+    // (`protocol::tests::dpi_checksum_matches_documented_default_report`,
+    // offset 4 of the full report) has this byte at `0x01`, not `0x00` — a
+    // known-working configuration disagreeing with our guessed default.
+    // Matching the documented value (not inventing a new one) until a real
+    // capture confirms exactly what the bit means.
+    buf[4] = 0x01;
 
     let mut active_mask: u8 = 0;
     for (i, &dpi) in stage_dpis.iter().enumerate() {

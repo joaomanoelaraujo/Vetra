@@ -151,9 +151,9 @@ pub fn run() {
             // (via the custom title bar's "X", which calls `window.close()`)
             // must hide it, not tear down the whole process. Quitting is
             // only ever "Sair" in the tray menu (`app.exit(0)`). Other
-            // windows (flyout, widget) already manage their own visibility
-            // via `.hide()`/`.show()` and never receive a user-triggered
-            // close request, so they're left to their default behavior.
+            // windows (widget) already manage their own visibility via
+            // `.hide()`/`.show()` and never receive a user-triggered close
+            // request, so they're left to their default behavior.
             if window.label() == "main" {
                 if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                     api.prevent_close();
@@ -268,7 +268,6 @@ pub fn run() {
             commands::set_polling_rate,
             commands::set_dpi_stage,
             commands::app_version,
-            commands::show_main_window,
             commands::get_settings,
             commands::update_battery_thresholds,
             commands::get_battery_history,
