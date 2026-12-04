@@ -2,8 +2,8 @@
 //! icon, for anyone who'd rather have a small on-screen readout than rely
 //! on a tray icon's placement (which Windows, not the app, controls). Off
 //! by default. Reuses the same `device-state-changed` event and
-//! `get_device_state` command the flyout already does — no new push
-//! mechanism needed, see `src/WidgetApp.tsx`.
+//! `get_device_state` command the rest of the app already uses — no new
+//! push mechanism needed, see `src/WidgetApp.tsx`.
 //!
 //! Position: automatic corner placement above the taskbar by default, or a
 //! manual `(x, y)` physical-pixel override (Configurações → Bandeja). The

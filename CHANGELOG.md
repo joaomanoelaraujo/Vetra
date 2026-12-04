@@ -3,6 +3,30 @@
 Formato livre por enquanto (sem versões publicadas ainda). Entradas em ordem
 cronológica inversa.
 
+## 2026-11-24 — Flyout removido, ilustração do mouse, legibilidade do ícone de bandeja checada
+
+- **Flyout removido (Fase 5):** relatado como pouco confiável na prática e nunca
+  confirmado visualmente mesmo antes da remoção; clique esquerdo no ícone agora chama o
+  mesmo `show_main_window` do item "Abrir Vetra" do menu — sem janela/código próprio
+  para manter. `FlyoutApp.tsx`, a janela `flyout` e o comando `show_main_window` (o do
+  frontend, distinto da função interna de mesmo nome em `tray.rs`) foram removidos.
+- **Correção de protocolo (Fase 7):** o byte de motion-sync/ripple no relatório de DPI
+  estava zerado por suposição ("recurso não suportado"); o exemplo documentado de
+  relatório padrão (usado pelo próprio teste
+  `protocol::tests::dpi_checksum_matches_documented_default_report`) tem esse byte em
+  `0x01`, não `0x00` — ajustado para bater com o valor documentado, não um valor
+  inventado. Relatado como sintoma: sensor "lento" em qualquer DPI após escrita pelo
+  app.
+- **Ilustração do mouse na Visão Geral:** `components/device/MousePreview.tsx`, SVG
+  line-art (não uma foto do produto), com o indicador de DPI colorido pelo nível de
+  bateria e um selo de raio quando carregando.
+- **Legibilidade do ícone de bandeja a 16px, checada sem depender de captura de tela do
+  desktop:** novo teste de diagnóstico (`tray::tests::dump_icon_previews_for_manual_inspection`,
+  `#[ignore]`) renderiza `render_tray_icon` a 32px e a um downscale de 16px para seis
+  cenários. 1-2 dígitos continuam legíveis; 3 dígitos (100%) colapsam numa mancha
+  (esperado); dois achados novos: o selo de carregamento e o glifo de mouse
+  (desconectado/sem leitura) perdem definição nesse tamanho — ver TESTING.md.
+
 ## 2026-11-24 — Instalador validado, automação testada contra hardware real
 
 - **Instalador (Fase 12):** `npm run tauri build` gerou MSI e NSIS; o NSIS foi

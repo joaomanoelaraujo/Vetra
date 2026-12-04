@@ -17,7 +17,7 @@ src-tauri/src/
   settings.rs   configurações persistidas do usuário (limites de bateria, automação)
   profiles.rs   perfis locais de DPI/polling rate, CRUD (Fase 9)
   automation.rs detecção do app em primeiro plano (Win32), usada pela automação
-  tray.rs       ícone de bandeja dinâmico, flyout, menu de contexto (Fase 5)
+  tray.rs       ícone de bandeja dinâmico, menu de contexto (Fase 5)
   commands.rs   comandos Tauri expostos ao frontend
   state.rs      AppState gerenciado pelo Tauri (Mutex por subsistema)
   lib.rs        monta o app, plugins, comandos, thread de monitoramento em background
@@ -31,7 +31,7 @@ src/
   store/        Zustand: themeStore, motionStore, deviceStore, profilesStore,
                 statisticsStore (persistido via localStorage, opt-in)
   lib/          tipos compartilhados com o backend (types.ts) e helpers de janela
-  FlyoutApp.tsx janela compacta separada, aberta pelo clique no ícone de bandeja
+  WidgetApp.tsx janela compacta opcional (overlay), ver widget.rs
 ```
 
 ## Por que capabilities, não feature flags por marca

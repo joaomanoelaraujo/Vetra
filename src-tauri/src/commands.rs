@@ -1,4 +1,4 @@
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, State};
 
 use crate::battery_history::BatteryHistorySummary;
 use crate::device::{BatteryLevel, ChargingState, DeviceInfo, DeviceState};
@@ -238,13 +238,4 @@ pub fn set_widget_enabled(app: AppHandle, state: State<AppState>, enabled: bool)
         crate::widget::hide(&app);
     }
     Ok(())
-}
-
-/// Brings the main window to front — used by the tray flyout's "Abrir
-/// Vetra" button, since that's a separate webview from the main window.
-#[tauri::command]
-pub fn show_main_window(app: AppHandle) -> Result<(), String> {
-    let window = app.get_webview_window("main").ok_or("janela principal não encontrada")?;
-    window.show().map_err(|e| e.to_string())?;
-    window.set_focus().map_err(|e| e.to_string())
 }

@@ -123,7 +123,7 @@ descarga real (a bateria ficou a maior parte do tempo entre 70-100%, frequenteme
 carregando), então a UI de autonomia estimada ainda não foi vista preenchida com um
 valor real, só testada com dados sintéticos nos testes automatizados.
 
-### Integração com o Windows (ícone de bandeja, flyout, widget, notificações)
+### Integração com o Windows (ícone de bandeja, widget, notificações)
 
 `tray::setup_tray` roda durante `setup()` sem retornar erro, e o app inicializa
 normalmente com ele — evidência indireta de que o ícone foi registrado (uma falha ali
@@ -134,17 +134,35 @@ os limites configurados pelo usuário — mas **nenhum teste automatizado olha o
 resultantes** (seria frágil acoplar testes à arte exata); isso só a visão humana
 resolve.
 
-**Não confirmado visualmente, lista específica do que falta checar:**
-- Legibilidade real dos dígitos no tamanho em que o Windows de fato exibe o ícone
-  (tipicamente ~16px a 100% de escala — o ícone é gerado a 32px e o Windows reduz; dois
-  dígitos blocados devem sobreviver, três (100%) é o caso mais apertado).
+**Legibilidade a 16px — checado nesta sessão, sem precisar de captura de tela do
+desktop real:** `render_tray_icon` é uma função pura (`TrayVisual -> Image`), então o
+teste `tray::tests::dump_icon_previews_for_manual_inspection` (`#[ignore]`, rodar com
+`cargo test --release tray::tests::dump_icon_previews -- --ignored`) gera o ícone a
+32px nativo e um downscale a 16px (filtro Triangle/bilinear, aproximando o que o
+Windows faz) para seis cenários, salvos em `target/tray-icon-preview/`. Resultado,
+olhando os `_16.png`:
+- **1-2 dígitos (8%, 15%, 74%) continuam legíveis a 16px** — confirma a expectativa.
+- **3 dígitos (100%) colapsam numa mancha ilegível a 16px** — confirma o pior caso já
+  suspeitado, agora visto de fato, não só inferido.
+- **Achado novo, não suspeitado antes:** o selo de raio (carregando) praticamente
+  desaparece a 16px quando sobreposto a dois dígitos (`connected_15pct_low_charging`) —
+  o contraste que funciona a 32px não sobrevive ao downscale. Vale considerar mover o
+  selo para não competir com os dígitos, ou aceitar que o tooltip (que já mostra
+  "carregando") é quem carrega essa informação na prática.
+- **Achado novo:** o glifo de mouse (estado sem leitura ainda / desconectado) também
+  perde definição a 16px — vira um contorno fraco, não claramente reconhecível como um
+  mouse. Reduz a utilidade do glifo exatamente no caso em que ele deveria comunicar
+  "aguardando" ou "desconectado".
+
+**Ainda não confirmado (não dá para checar sem o ambiente real):**
 - Cor dos dígitos (verde/âmbar/vermelho) contra o fundo real da bandeja em tema claro e
-  escuro do Windows (o halo escuro foi projetado para isso, não testado ao vivo).
+  escuro do Windows (o halo escuro foi projetado para isso; a aproximação acima usa um
+  fundo escuro sintético, não a bandeja de verdade).
 - Ocultação automática durante um jogo em tela cheia de verdade (a chamada
   `SHQueryUserNotificationState` está implementada e não lança erro em build, mas
   nunca rodou com um jogo real em primeiro plano).
-- Comportamento com múltiplos monitores (o posicionamento do flyout/widget usa o
-  monitor atual do cursor/janela principal; nunca testado com um monitor secundário).
+- Comportamento com múltiplos monitores (o posicionamento do widget usa o monitor
+  atual do cursor/janela principal; nunca testado com um monitor secundário).
 - Recuperação após `explorer.exe` reiniciar: a tentativa anterior de resolver isso com
   código próprio foi descartada depois de confirmar, lendo o código-fonte da
   dependência `tray-icon` 0.25.1, que ela já trata `WM_TASKBARCREATED` sozinha — mas
@@ -154,8 +172,11 @@ resolve.
   monitor principal, calculada mas não comparada visualmente contra o canto real da
   bandeja.
 
-O flyout (clique no ícone) e as notificações nativas de bateria baixa/crítica/completa
-têm o mesmo status de antes: código revisado, não visto rodando.
+O flyout de clique esquerdo foi removido nesta sessão (relatado como pouco confiável e
+nunca confirmado visualmente — ver ROADMAP.md Fase 5); clique esquerdo agora chama o
+mesmo `show_main_window` já usado pelo item "Abrir Vetra" do menu, não um caminho de
+código novo. As notificações nativas de bateria baixa/crítica/completa seguem com o
+mesmo status de antes: código revisado, não visto rodando.
 
 ### Perfis e automação
 
